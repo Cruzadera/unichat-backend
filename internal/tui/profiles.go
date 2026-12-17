@@ -2,7 +2,9 @@
 package tui
 
 import (
+	"os"
 	"slices"
+	"strings"
 
 	"maunium.net/go/mautrix/id"
 
@@ -64,4 +66,20 @@ func (view *MainView) mutedByProfile(roomID id.RoomID, bridge string) bool {
 		return false
 	}
 	return !slices.Contains(profile.Networks, bridge) && !profile.HasChat(string(roomID))
+}
+
+// applyStartProfile starts in TUIMESSENGER_PROFILE when it's All, a known network profile or one of yours (a desktop
+// launcher's "always start in Work"), over the last profile used. It returns a note when it names none of them; the
+// last profile then stays, so a typo never hides chats.
+func applyStartProfile(cfg *config.Config) string {
+	name := os.Getenv("TUIMESSENGER_PROFILE")
+	if name == "" {
+		return ""
+	}
+	network, isNetwork := strings.CutPrefix(name, "network:")
+	if name == "all" || (isNetwork && slices.Contains(config.KnownNetworks, network)) || cfg.FindProfile(name) != nil {
+		cfg.Preferences.Profile = name
+		return ""
+	}
+	return "TUIMESSENGER_PROFILE: no profile called " + name
 }

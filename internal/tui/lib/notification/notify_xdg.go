@@ -71,14 +71,7 @@ func Send(title, text string, critical, sound bool) error {
 		return nil
 	}
 
-	args := []string{"-a", "tuimessenger"}
-	if !critical {
-		args = append(args, "-u", "low")
-	}
-	//if iconPath {
-	//	args = append(args, "-i", iconPath)
-	//}
-	args = append(args, title, text)
+	args := notifyArgs(title, text, critical)
 	if sound && len(audioCommand) > 0 && len(soundNormal) > 0 {
 		audioFile := soundNormal
 		if critical && len(soundCritical) > 0 {
@@ -106,4 +99,14 @@ func SendTagged(source, _, title, text string, critical, sound bool) error {
 // Remove is a no-op outside macOS.
 func Remove(_, _ string) error {
 	return nil
+}
+
+// notifyArgs are notify-send's arguments: tuimessenger as the app, its icon and its desktop entry (the hint lets the
+// desktop show and group them as tuimessenger's, not the terminal's, where a tuimessenger.desktop is installed).
+func notifyArgs(title, text string, critical bool) []string {
+	args := []string{"-a", "tuimessenger", "-i", "tuimessenger", "-h", "string:desktop-entry:tuimessenger"}
+	if !critical {
+		args = append(args, "-u", "low")
+	}
+	return append(args, title, text)
 }

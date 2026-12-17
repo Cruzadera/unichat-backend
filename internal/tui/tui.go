@@ -132,6 +132,9 @@ func (ui *App) Run() {
 	if problems := applyStyleFile(ui.Config); len(problems) > 0 {
 		toasts.Show(toastWarning, styleFileName+": "+strings.Join(problems, "; "))
 	}
+	if note := applyStartProfile(ui.Config); note != "" {
+		toasts.Show(toastWarning, note)
+	}
 	// The Ctrl+s sidebar toggle is session-only: launch follows the
 	// "sidebar on start" setting (off by default), not the last toggle.
 	ui.Config.Preferences.HideRoomList = !ui.Config.Preferences.SidebarOnStart
