@@ -131,6 +131,7 @@ type Config struct {
 	Dir string `yaml:"-"`
 
 	Profiles []Profile `yaml:"-"`
+	Pinned   []string  `yaml:"-"` // room IDs of the chats kept at the top of the chat list (tuimessenger.yaml's pinned)
 
 	Preferences UserPreferences   `yaml:"preferences"`
 	Keybindings ParsedKeybindings `yaml:"-"`

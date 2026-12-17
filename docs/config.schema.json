@@ -237,6 +237,7 @@
               "search_rooms",
               "switch_profile",
               "toggle_profile_chat",
+              "toggle_pin",
               "command_palette",
               "help",
               "next_room",
@@ -329,6 +330,15 @@
         }
       },
       "type": "object"
+    },
+    "pinned": {
+      "description": "Chats kept at the top of the chat list, by room ID (Alt+p pins or unpins the open chat).",
+      "items": {
+        "pattern": "^!",
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
     },
     "preferences": {
       "additionalProperties": false,

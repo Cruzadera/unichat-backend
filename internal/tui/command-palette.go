@@ -114,6 +114,7 @@ func (p *CommandPalette) commandItems() []*paletteItem {
 			with("create add profile filter work"),
 		cmd("Add or remove this chat in the profile", keyHint(main, "toggle_profile_chat"), view.toggleProfileChat).
 			with("profile chat include exclude work filter"),
+		cmd("Pin or unpin this chat", keyHint(main, "toggle_pin"), view.togglePin).with("pin top anchor fix favourite"),
 		cmd("Keys and commands (help)", keyHint(main, "help"), view.ShowHelp).with("shortcuts keybindings hotkeys"),
 		cmd("Networks", "log in, log out, Telegram keys", view.OpenNetworks).with(networksKeywords),
 		cmd("Resync with server", keyHint(main, "resync"), func() { go view.parent.Resync() }).with("refresh reload sync"),

@@ -456,6 +456,8 @@ func (view *MainView) OnKeyEvent(event mauview.KeyEvent) bool {
 		view.ShowModal(NewProfileSwitcher(view))
 	case "toggle_profile_chat":
 		view.toggleProfileChat()
+	case "toggle_pin":
+		view.togglePin()
 	case "scroll_up":
 		msgView := view.currentRoom.MessageView()
 		msgView.AddScrollOffset(msgView.TotalHeight())

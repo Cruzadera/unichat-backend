@@ -228,6 +228,14 @@ profiles:
 
 Networks: `whatsapp`, `telegram`, `slack`, `instagram`, `facebook`, `signal` (`facebook` is Messenger).
 
+### `pinned`
+
+Chats kept at the top of the chat list, in the order you pinned them, with a pin icon: in All and in every profile that lists them (pinning doesn't add a chat to a profile). Open a chat and press Alt+p (or Ctrl+p → "Pin or unpin this chat") to pin or unpin it. Pins stay on this computer: WhatsApp and Telegram pins aren't changed.
+
+```yaml
+pinned: ['!AbCd:tuimessenger']
+```
+
 ### `colors`
 
 The defaults are the `tuimessenger` theme's. A colour marked *follows* takes the other colour's value when neither the theme nor you set it.
@@ -286,6 +294,7 @@ Every action and its default keys, by table. Keys are written like `Ctrl+k`, `Al
 | `search_rooms` | `Alt+k`, `Ctrl+k` | Jump to a chat |
 | `switch_profile` | `Ctrl+o` | Switch profile: which chats are listed |
 | `toggle_profile_chat` | `Alt+o` | Add the open chat to the active profile, or take it out |
+| `toggle_pin` | `Alt+p` | Pin the open chat at the top of the chat list, or unpin it |
 | `command_palette` | `Ctrl+p` | Command palette: every command, chat and key |
 | `help` | `F1` | Show every key and command |
 | `next_room` | `Alt+Down`, `Ctrl+Down` | Next chat |

@@ -89,6 +89,10 @@ func Schema() []byte {
 			},
 		},
 	}
+	top["pinned"] = map[string]any{
+		"type": "array", "uniqueItems": true, "items": map[string]any{"type": "string", "pattern": "^!"},
+		"description": "Chats kept at the top of the chat list, by room ID (Alt+p pins or unpins the open chat).",
+	}
 	top["preferences"] = obj("Preferences; they win over the ones Ctrl+p saves.", prefs)
 	top["colors"] = obj(`Colours ("#rrggbb", a name, or default for the terminal's own); they win over the theme's.`, colors)
 	top["keybindings"] = obj("Keys, over the defaults. F1 (or Ctrl+p → Keys and commands) shows them all.", keys)
@@ -151,6 +155,10 @@ func OptionsMarkdown() string {
 		"\n\n```yaml\nprofiles:\n  work: {networks: [slack], mute_others: true}\n  personal: {networks: [whatsapp, telegram, signal]}\n" +
 		"  clients: {chats: ['!AbCd:tuimessenger', '!EfGh:tuimessenger'], mute_others: true}\n```\n\n" +
 		"Networks: `" + strings.Join(KnownNetworks, "`, `") + "` (`facebook` is Messenger).\n")
+	b.WriteString("\n### `pinned`\n\nChats kept at the top of the chat list, in the order you pinned them, with a pin " +
+		"icon: in All and in every profile that lists them (pinning doesn't add a chat to a profile). Open a chat and " +
+		"press Alt+p (or Ctrl+p → \"Pin or unpin this chat\") to pin or unpin it. Pins stay on this computer: WhatsApp " +
+		"and Telegram pins aren't changed.\n\n```yaml\npinned: ['!AbCd:tuimessenger']\n```\n")
 	b.WriteString("\n### `colors`\n\nThe defaults are the `tuimessenger` theme's. A colour marked *follows* takes the other colour's value when " +
 		"neither the theme nor you set it.\n\n| Colour | Default | Description |\n|---|---|---|\n")
 	for _, c := range ColorOptions {

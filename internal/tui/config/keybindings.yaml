@@ -14,6 +14,7 @@ main:
     'Ctrl+b': toggle_members
     'Ctrl+o': switch_profile
     'Alt+o': toggle_profile_chat
+    'Alt+p': toggle_pin
     'Alt+Down': next_room
     'Alt+Up': prev_room
     'Alt+k':  search_rooms

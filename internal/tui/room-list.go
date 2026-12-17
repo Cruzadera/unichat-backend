@@ -131,7 +131,7 @@ func (list *RoomList) BrowseStep(down bool) id.RoomID {
 	// sidebar is hidden.
 	if list.parent != nil {
 		list.lock.Lock()
-		list.rooms = applyLocalSeen(list.parent.matrix, listedRooms(list.parent.matrix.ReversedRoomList.Current(), list.selected, list.hiddenRooms()))
+		list.rooms = list.visibleRooms(list.selected)
 		list.lock.Unlock()
 	}
 	var next id.RoomID
@@ -309,6 +309,32 @@ func (list *RoomList) hiddenRoomsFor(withProfile bool) func(room *store.RoomList
 	}
 }
 
+// visibleRooms is what the chat list shows: listedRooms with the local seen state, pinned chats first (in the order
+// they were pinned), then the rest newest first. open stays listed. Call without list.lock held by a writer.
+func (list *RoomList) visibleRooms(open id.RoomID) []*store.RoomListEntry {
+	rooms := applyLocalSeen(list.parent.matrix, listedRooms(list.parent.matrix.ReversedRoomList.Current(), open, list.hiddenRooms()))
+	return pinnedFirst(rooms, list.parent.config.Pinned)
+}
+
+// pinnedFirst moves the pinned chats to the top, in pinned's order; the others keep theirs. A new slice.
+func pinnedFirst(rooms []*store.RoomListEntry, pinned []string) []*store.RoomListEntry {
+	if len(pinned) == 0 {
+		return rooms
+	}
+	out := make([]*store.RoomListEntry, 0, len(rooms))
+	for _, roomID := range pinned {
+		if i := slices.IndexFunc(rooms, func(r *store.RoomListEntry) bool { return string(r.RoomID) == roomID }); i >= 0 {
+			out = append(out, rooms[i])
+		}
+	}
+	for _, room := range rooms {
+		if !slices.Contains(pinned, string(room.RoomID)) {
+			out = append(out, room)
+		}
+	}
+	return out
+}
+
 // UnreadRooms is the hint screen's list: see unreadRooms.
 func (list *RoomList) UnreadRooms() []*store.RoomListEntry {
 	muted := list.mutedSet()
@@ -373,7 +399,7 @@ func (list *RoomList) Draw(screen mauview.Screen) {
 		screen = &mauview.ProxyScreen{Parent: screen, OffsetY: 1, Width: w, Height: max(h-1, 0)}
 	}
 	list.lock.Lock()
-	list.rooms = applyLocalSeen(list.parent.matrix, listedRooms(list.parent.matrix.ReversedRoomList.Current(), list.selected, list.hiddenRooms()))
+	list.rooms = list.visibleRooms(list.selected)
 	list.width, list.height = screen.Size()
 	footer := list.profileFooter(len(list.rooms))
 	list.footer = footer != "" && list.height > 2
@@ -441,6 +467,13 @@ func (list *RoomList) Draw(screen mauview.Screen) {
 				badge, badgeStyle = draftIcon, rowStyle.Foreground(ColorStatusText)
 			} else {
 				badge = draftIcon + " " + badge
+			}
+		}
+		if slices.Contains(list.parent.config.Pinned, string(room.RoomID)) {
+			if badge != "" {
+				badge = pinIcon + " " + badge
+			} else {
+				badge, badgeStyle = pinIcon, rowStyle.Foreground(ColorStatusText)
 			}
 		}
 		if muted[room.RoomID] {

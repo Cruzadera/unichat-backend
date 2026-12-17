@@ -166,6 +166,7 @@ type UserFile struct {
 	ThemeMode   string
 	Colors      map[string]string
 	Profiles    []Profile
+	Pinned      []string
 	Preferences map[string]*yaml.Node
 	Keybindings RawKeybindings
 	// Set are the keys present, as "theme", "preferences.file_picker", "colors.accent"…
@@ -192,7 +193,7 @@ func ParseUserFile(data []byte, themesDir string) (*UserFile, []string) {
 	}
 	var problems []string
 	bad := func(format string, args ...any) { problems = append(problems, fmt.Sprintf(format, args...)) }
-	top := []string{"theme", "theme_mode", "colors", "profiles", "preferences", "keybindings"}
+	top := []string{"theme", "theme_mode", "colors", "profiles", "pinned", "preferences", "keybindings"}
 	for i := 0; i+1 < len(doc.Content); i += 2 {
 		key, value := doc.Content[i].Value, doc.Content[i+1]
 		line := doc.Content[i].Line
@@ -214,6 +215,12 @@ func ParseUserFile(data []byte, themesDir string) (*UserFile, []string) {
 			problems = append(problems, uf.parseColors(value)...)
 		case "profiles":
 			problems = append(problems, uf.parseProfile(value)...)
+		case "pinned":
+			if value.Kind != yaml.SequenceNode {
+				bad("line %d: pinned should be a list of room IDs, like ['!abc:tuimessenger']", line)
+				continue
+			}
+			uf.Pinned = parseRoomIDs(value, "pinned", bad)
 		case "preferences":
 			problems = append(problems, uf.parsePreferences(value)...)
 		case "keybindings":
@@ -311,15 +318,7 @@ func (uf *UserFile) parseProfile(node *yaml.Node) []string {
 					bad("line %d: profiles.%s.chats should be a list of room IDs, like ['!abc:tuimessenger']", keyNode.Line, name)
 					continue
 				}
-				for _, item := range valueNode.Content {
-					if !strings.HasPrefix(item.Value, "!") {
-						bad("line %d: profiles.%s.chats: %q isn't a room ID (they start with !)", item.Line, name, item.Value)
-						continue
-					}
-					if !slices.Contains(profile.Chats, item.Value) {
-						profile.Chats = append(profile.Chats, item.Value)
-					}
-				}
+				profile.Chats = parseRoomIDs(valueNode, "profiles."+name+".chats", bad)
 			case "mute_others":
 				var on bool
 				if valueNode.Decode(&on) != nil {
@@ -579,4 +578,19 @@ func WriteTemplate(path string) error {
 		return err
 	}
 	return os.WriteFile(path, []byte(Template()), 0o644)
+}
+
+// parseRoomIDs reads a list of room IDs (they start with !), dropping duplicates and warning about anything else.
+func parseRoomIDs(list *yaml.Node, key string, bad func(format string, args ...any)) []string {
+	var ids []string
+	for _, item := range list.Content {
+		if !strings.HasPrefix(item.Value, "!") {
+			bad("line %d: %s: %q isn't a room ID (they start with !)", item.Line, key, item.Value)
+			continue
+		}
+		if !slices.Contains(ids, item.Value) {
+			ids = append(ids, item.Value)
+		}
+	}
+	return ids
 }
