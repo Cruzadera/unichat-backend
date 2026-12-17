@@ -245,22 +245,22 @@ func drawList(main *MainView) []string {
 	return screenText(sim, 30, 8)
 }
 
-// With a profile active, the chat list names it on its first row (in panels, in the title) and clicks still land
-// on the chat drawn there; with All nothing changes.
+// With profiles of your own, the chat list's first row is the profile bar (in panels, under the title, which names
+// the active one), on All too; clicks still land on the chat drawn there.
 func TestChatListShowsProfile(t *testing.T) {
 	resetLoggedOut(t)
 	main := networksMain(t) // "Peter" on WhatsApp, "Nadia" on Messenger
 	main.config.Profiles = []config.Profile{{Name: "work", Networks: []string{"whatsapp"}}}
 
 	rows := drawList(main)
-	if main.roomList.headerRows() != 0 || strings.Contains(strings.Join(rows, "\n"), "work") {
-		t.Errorf("All: no profile row\n%s", strings.Join(rows, "\n"))
+	if main.roomList.headerRows() != 1 || !strings.Contains(rows[0], "All") || !strings.Contains(rows[0], "work") {
+		t.Errorf("All: the bar\n%s", strings.Join(rows, "\n"))
 	}
 
 	main.config.Preferences.Profile = "work"
 	rows = drawList(main)
-	if !strings.Contains(rows[0], profileIcon+" work") || !strings.Contains(rows[1], "Peter") {
-		t.Errorf("profile row, then the chats:\n%s", strings.Join(rows, "\n"))
+	if !strings.Contains(rows[0], profileIcon) || !strings.Contains(rows[0], "work") || !strings.Contains(rows[1], "Peter") {
+		t.Errorf("profile bar, then the chats:\n%s", strings.Join(rows, "\n"))
 	}
 	if _, ok := main.roomList.roomAt(0); ok {
 		t.Error("the profile row isn't a chat")
@@ -272,14 +272,22 @@ func TestChatListShowsProfile(t *testing.T) {
 		t.Error("below the last chat is no chat")
 	}
 
-	// Panels: the title names it, so there's still one header row.
+	// Panels: the title names it, the bar comes under it.
 	main.config.Preferences.EnablePanels = true
 	rows = drawList(main)
-	if !strings.Contains(rows[0], "Chats · work") || main.roomList.headerRows() != 1 {
+	if !strings.Contains(rows[0], "Chats · work") || !strings.Contains(rows[1], "All") || main.roomList.headerRows() != 2 {
 		t.Errorf("panels title:\n%s", strings.Join(rows, "\n"))
 	}
-	if roomID, ok := main.roomList.roomAt(1); !ok || roomID != "!wa:x" {
-		t.Errorf("panels: row 1 is Peter's chat, got %q", roomID)
+	if roomID, ok := main.roomList.roomAt(2); !ok || roomID != "!wa:x" {
+		t.Errorf("panels: row 2 is Peter's chat, got %q", roomID)
+	}
+
+	// No profiles of your own: only All to pick, so no bar; a network profile is named on its own row.
+	main.config.Profiles = nil
+	main.config.Preferences.EnablePanels = false
+	main.config.Preferences.Profile = "all"
+	if rows = drawList(main); main.roomList.headerRows() != 0 || strings.Contains(rows[0], "All") {
+		t.Errorf("no profiles:\n%s", strings.Join(rows, "\n"))
 	}
 }
 
@@ -568,8 +576,8 @@ func TestMutedProfileShowsBell(t *testing.T) {
 		t.Errorf("switcher: %v", got)
 	}
 	main.config.Preferences.Profile = "play"
-	if rows := drawList(main); strings.Contains(rows[0], mutedIcon) {
-		t.Errorf("play doesn't mute: %q", rows[0])
+	if rows := drawList(main); strings.Contains(rows[0], "play "+mutedIcon) || strings.Contains(rows[len(rows)-1], "only these notify") {
+		t.Errorf("play doesn't mute: %q", rows)
 	}
 }
 
@@ -678,9 +686,14 @@ func TestToggleProfileChat(t *testing.T) {
 
 	main.config.Preferences.Profile = "all"
 	main.toggleProfileChat()
-	if strings.Contains(read(), "!wa:x") {
-		t.Error("all isn't one of your profiles: nothing to add to")
+	picker, ok := main.modal.(*CommandPalette)
+	if !ok || strings.Contains(read(), "!wa:x") {
+		t.Fatalf("on All, Alt+o asks which profile (modal %T), writing nothing yet", main.modal)
 	}
+	if got := switcherRows(picker); !slices.Equal(got, []string{"# Profiles", "work|add", "solo|add", "+ New profile with this chat|"}) {
+		t.Errorf("picker: %v", got)
+	}
+	main.HideModal()
 
 	main.config.Preferences.Profile = "work"
 	main.toggleProfileChat()
@@ -714,4 +727,46 @@ func mustRead(t *testing.T, path string) []byte {
 		t.Fatal(err)
 	}
 	return data
+}
+
+// On All, Alt+o's picker adds the open chat to the profile you pick, or starts a new profile that has just that chat:
+// a name and Enter are enough, no network needed.
+func TestProfileChatPicker(t *testing.T) {
+	main, path := editorMain(t, "profiles:\n  work: {networks: [slack]}\n")
+	uf, _ := config.ParseUserFile(mustRead(t, path), t.TempDir())
+	main.config.Profiles = uf.Profiles
+	main.config.Preferences.Profile = "all"
+	main.currentRoom = &RoomView{Room: main.matrix.GetRoom("!wa:x"), parent: main}
+
+	main.toggleProfileChat()
+	picker := main.modal.(*CommandPalette)
+	main.HideModal()
+	picker.rows[1].item.run() // work
+	if !main.config.FindProfile("work").HasChat("!wa:x") || !strings.Contains(string(mustRead(t, path)), "!wa:x") {
+		t.Errorf("picked work:\n%s", mustRead(t, path))
+	}
+	if main.config.Preferences.Profile != "all" {
+		t.Error("adding a chat doesn't switch profile")
+	}
+
+	main.currentRoom = &RoomView{Room: main.matrix.GetRoom("!fb:x"), parent: main}
+	main.toggleProfileChat()
+	picker = main.modal.(*CommandPalette)
+	main.HideModal()
+	picker.rows[len(picker.rows)-1].item.run() // + New profile with this chat
+	e, ok := main.modal.(*ProfileEditor)
+	if !ok {
+		t.Fatalf("new profile: modal %T", main.modal)
+	}
+	typeKeys(e, "clients", tcell.KeyEnter)
+	p := main.config.FindProfile("clients")
+	if e.err != "" || p == nil || len(p.Networks) != 0 || !slices.Equal(p.Chats, []string{"!fb:x"}) || main.config.Preferences.Profile != "clients" {
+		t.Fatalf("err %q, profile %+v, active %q", e.err, p, main.config.Preferences.Profile)
+	}
+	if got := string(mustRead(t, path)); !strings.Contains(got, "clients:") || !strings.Contains(got, "chats: ['!fb:x']") || strings.Contains(got, "clients: {networks") {
+		t.Errorf("tuimessenger.yaml:\n%s", got)
+	}
+	if uf, problems := config.ParseUserFile(mustRead(t, path), t.TempDir()); len(problems) > 0 || len(uf.Profiles) != 2 {
+		t.Errorf("reads back: %v %+v", problems, uf.Profiles)
+	}
 }

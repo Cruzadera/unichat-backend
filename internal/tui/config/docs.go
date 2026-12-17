@@ -145,7 +145,9 @@ func OptionsMarkdown() string {
 		"every other network while the profile is active; unread counts stay. Your chats' own mute settings still apply, and " +
 		"hidden chats keep syncing.\n\n`chats` adds single chats whatever their network, by room ID, so renaming a chat " +
 		"doesn't drop it: open a chat and press Alt+o (or Ctrl+p → \"Add or remove this chat in the profile\") to add it to " +
-		"the active profile or take it out. A profile needs networks, chats or both; with `mute_others`, only those notify." +
+		"the active profile or take it out; on All it asks which profile, or starts a new one with that chat. A profile " +
+		"needs networks, chats or both; with `mute_others`, only those notify. With profiles of your own, the chat list " +
+		"starts with a bar of All and your profiles (click one to switch) and ends with the active profile's chat count." +
 		"\n\n```yaml\nprofiles:\n  work: {networks: [slack], mute_others: true}\n  personal: {networks: [whatsapp, telegram, signal]}\n" +
 		"  clients: {chats: ['!AbCd:tuimessenger', '!EfGh:tuimessenger'], mute_others: true}\n```\n\n" +
 		"Networks: `" + strings.Join(KnownNetworks, "`, `") + "` (`facebook` is Messenger).\n")

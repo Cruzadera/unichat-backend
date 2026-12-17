@@ -103,21 +103,36 @@ func (view *MainView) deleteProfile(name string) error {
 }
 
 // toggleProfileChat adds the open chat to the active profile's single chats (profiles.<name>.chats), or takes it out.
-// Chats are kept by room ID, so renaming a chat doesn't drop it.
+// Chats are kept by room ID, so renaming a chat doesn't drop it. On All or a network profile it asks which of your
+// profiles to add it to, or to make a new one with it.
 func (view *MainView) toggleProfileChat() {
 	if view.currentRoom == nil {
 		toasts.Show(toastInfo, "Open a chat first")
 		return
 	}
-	profile := view.config.FindProfile(view.config.Preferences.Profile)
-	if profile == nil {
-		toasts.Show(toastInfo, "Switch to one of your profiles first ("+keyHint(view.config.Keybindings.Main, "switch_profile")+")")
+	if profile := view.config.FindProfile(view.config.Preferences.Profile); profile != nil {
+		view.toggleChatIn(profile.Name)
 		return
 	}
-	roomID, name := string(view.currentRoom.Room.ID), view.currentRoom.Room.ID.String()
+	view.ShowModal(newProfileChatPicker(view))
+}
+
+// openChat is the open chat's room ID and name.
+func (view *MainView) openChat() (roomID, name string) {
+	roomID, name = string(view.currentRoom.Room.ID), view.currentRoom.Room.ID.String()
 	if n := view.currentRoom.Room.Meta.Current().Name; n != nil && *n != "" {
 		name = *n
 	}
+	return roomID, name
+}
+
+// toggleChatIn adds the open chat to the named profile of yours, or takes it out; a profile's last chat stays.
+func (view *MainView) toggleChatIn(profileName string) {
+	profile := view.config.FindProfile(profileName)
+	if profile == nil || view.currentRoom == nil {
+		return
+	}
+	roomID, name := view.openChat()
 	updated := *profile
 	if profile.HasChat(roomID) {
 		updated.Chats = slices.DeleteFunc(slices.Clone(profile.Chats), func(c string) bool { return c == roomID })
@@ -137,4 +152,28 @@ func (view *MainView) toggleProfileChat() {
 	} else {
 		toasts.Show(toastSuccess, "Removed "+name+" from "+profile.Name)
 	}
+}
+
+// newProfileChatPicker asks which of your profiles the open chat goes in (or comes out of), or makes a new profile
+// with it: Alt+o where no profile of yours is active.
+func newProfileChatPicker(view *MainView) *CommandPalette {
+	roomID, name := view.openChat()
+	p := &CommandPalette{parent: view, grouped: true, title: " " + profileIcon + " " + name + " in a profile ",
+		hint: "⏎ add or remove  esc cancel"}
+	for _, profile := range view.config.Profiles {
+		detail := "add"
+		if profile.HasChat(roomID) {
+			detail = "in it · remove"
+		}
+		p.items = append(p.items, &paletteItem{group: "Profiles", title: profile.Name, detail: detail,
+			run: func() { view.toggleChatIn(profile.Name) }})
+	}
+	p.items = append(p.items, &paletteItem{group: "Profiles", title: "+ New profile with this chat",
+		run: func() {
+			e := NewProfileEditor(view, nil)
+			e.chats = []string{roomID}
+			view.ShowModal(e)
+		}})
+	p.refilter()
+	return p
 }

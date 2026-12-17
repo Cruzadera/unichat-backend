@@ -51,6 +51,10 @@ type RoomList struct {
 	height       int
 	width        int
 
+	// The profile bar's pills and footer as last drawn, so clicks land on what's on screen.
+	pills  []profilePill
+	footer bool
+
 	// The item main text color.
 	mainTextColor tcell.Color
 	// The text color for selected items.
@@ -183,6 +187,16 @@ func (list *RoomList) OnMouseEvent(event mauview.MouseEvent) bool {
 	case tcell.Button1:
 		_, y := event.Position()
 		if y < list.headerRows() {
+			list.lock.RLock()
+			pills := list.pills
+			list.lock.RUnlock()
+			if x, _ := event.Position(); len(pills) > 0 && y == list.headerRows()-1 {
+				if pill, ok := pillAt(pills, x); ok {
+					list.parent.switchProfile(pill.id, pill.title)
+					return true
+				}
+				return false
+			}
 			if list.profileShown() {
 				list.parent.ShowModal(NewProfileSwitcher(list.parent)) // the profile's name: switch it
 				return true
@@ -322,6 +336,14 @@ func (list *RoomList) Draw(screen mauview.Screen) {
 			profile += " " + mutedIcon // only its networks notify: say so, so missing notifications aren't a mystery
 		}
 	}
+	barWidth, _ := screen.Size()
+	if list.panels() {
+		barWidth--
+	}
+	pills := list.profileBar(barWidth - 1)
+	list.lock.Lock()
+	list.pills = pills
+	list.lock.Unlock()
 	if list.panels() {
 		// A panel with its title on the first row; its right column is left
 		// to the screen as the gap before the chat.
@@ -333,6 +355,16 @@ func (list *RoomList) Draw(screen mauview.Screen) {
 		}
 		drawPanelTitle(screen, 1, 0, w-2, title, ColorStatusText)
 		screen = &mauview.ProxyScreen{Parent: screen, OffsetY: 1, Width: max(w-1, 0), Height: max(h-1, 0)}
+		if len(pills) > 0 {
+			w, h = screen.Size()
+			list.drawProfileBar(screen, pills, 0, w)
+			screen = &mauview.ProxyScreen{Parent: screen, OffsetY: 1, Width: w, Height: max(h-1, 0)}
+		}
+	} else if len(pills) > 0 {
+		// All and your profiles as pills, the active one highlighted; a click switches.
+		w, h := screen.Size()
+		list.drawProfileBar(screen, pills, 0, w)
+		screen = &mauview.ProxyScreen{Parent: screen, OffsetY: 1, Width: w, Height: max(h-1, 0)}
 	} else if profile != "" {
 		// The active profile on its own row, so a filtered list never looks like missing chats.
 		w, h := screen.Size()
@@ -343,6 +375,13 @@ func (list *RoomList) Draw(screen mauview.Screen) {
 	list.lock.Lock()
 	list.rooms = applyLocalSeen(list.parent.matrix, listedRooms(list.parent.matrix.ReversedRoomList.Current(), list.selected, list.hiddenRooms()))
 	list.width, list.height = screen.Size()
+	footer := list.profileFooter(len(list.rooms))
+	list.footer = footer != "" && list.height > 2
+	if list.footer {
+		list.height--
+		widget.WriteLine(screen, mauview.AlignLeft, footer, 1, list.height, max(list.width-1, 0),
+			tcell.StyleDefault.Foreground(ColorStatusText))
+	}
 	roomSlice := list.rooms[min(len(list.rooms), list.scrollOffset):min(len(list.rooms), list.scrollOffset+list.height)]
 	muted := list.mutedSet()
 	list.lock.Unlock()
@@ -433,7 +472,13 @@ func (list *RoomList) profileShown() bool {
 // headerRows are the rows above the chats: the panels title (which then names the profile too), or the profile's
 // own row. Draw and OnMouseEvent both use it, so a click always lands on the chat drawn there.
 func (list *RoomList) headerRows() int {
-	if list.panels() || list.profileShown() {
+	list.lock.RLock()
+	bar := len(list.pills) > 0
+	list.lock.RUnlock()
+	switch {
+	case list.panels() && bar:
+		return 2
+	case list.panels() || bar || list.profileShown():
 		return 1
 	}
 	return 0
@@ -444,6 +489,9 @@ func (list *RoomList) roomAt(y int) (id.RoomID, bool) {
 	y -= list.headerRows()
 	list.lock.RLock()
 	defer list.lock.RUnlock()
+	if y >= list.height { // the footer
+		return "", false
+	}
 	y += list.scrollOffset
 	if y < list.scrollOffset || y >= len(list.rooms) {
 		return "", false
