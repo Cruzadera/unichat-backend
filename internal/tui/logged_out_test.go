@@ -54,7 +54,7 @@ func TestListedRoomsHidesLoggedOutNetworks(t *testing.T) {
 		{RoomID: "fb-open", Bridge: "facebook"},
 		{RoomID: "native"},
 	}
-	hidden := func(bridge string) bool { return bridge == "facebook" }
+	hidden := func(room *store.RoomListEntry) bool { return room.Bridge == "facebook" }
 	var got []string
 	for _, r := range listedRooms(rooms, "fb-open", hidden) {
 		got = append(got, string(r.RoomID))

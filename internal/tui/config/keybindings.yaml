@@ -13,6 +13,7 @@ main:
     'Alt+u': mark_unread
     'Ctrl+b': toggle_members
     'Ctrl+o': switch_profile
+    'Alt+o': toggle_profile_chat
     'Alt+Down': next_room
     'Alt+Up': prev_room
     'Alt+k':  search_rooms

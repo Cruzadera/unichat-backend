@@ -68,17 +68,23 @@ func Schema() []byte {
 	}
 	top["profiles"] = map[string]any{
 		"type":        "object",
-		"description": "Profiles: named sets of networks; preferences.profile picks the one to show. \"all\" is built in.",
+		"description": "Profiles: named sets of networks and chats; preferences.profile picks the one to show. \"all\" is built in.",
 		"additionalProperties": map[string]any{
-			"type": "object", "additionalProperties": false, "required": []string{"networks"},
+			"type": "object", "additionalProperties": false,
+			"anyOf": []any{map[string]any{"required": []string{"networks"}}, map[string]any{"required": []string{"chats"}}},
 			"properties": map[string]any{
 				"networks": map[string]any{
 					"type": "array", "minItems": 1, "uniqueItems": true, "description": "The networks whose chats it shows.",
 					"items": map[string]any{"type": "string", "enum": KnownNetworks},
 				},
+				"chats": map[string]any{
+					"type": "array", "uniqueItems": true,
+					"description": "Single chats it shows whatever their network, by room ID (Alt+o adds or removes the open chat).",
+					"items":       map[string]any{"type": "string", "pattern": "^!"},
+				},
 				"mute_others": map[string]any{
 					"type": "boolean", "default": false,
-					"description": "While it's active, only its networks send notifications (unread counts stay).",
+					"description": "While it's active, only its networks and chats send notifications (unread counts stay).",
 				},
 			},
 		},
@@ -136,7 +142,12 @@ func OptionsMarkdown() string {
 		"networks are listed in the chat list and Ctrl+k. The chat you have open always stays. `all` is built in and shows " +
 		"every chat. Create, edit (Ctrl+e) and delete (Ctrl+d) them from the Ctrl+o switcher too; it writes this section " +
 		"for you, comments kept. `mute_others: true` (or \"Mute others\" in the editor) silences notifications from " +
-		"every other network while the profile is active; unread counts stay.\n\n```yaml\nprofiles:\n  work: {networks: [slack], mute_others: true}\n  personal: {networks: [whatsapp, telegram, signal]}\n```\n\n" +
+		"every other network while the profile is active; unread counts stay. Your chats' own mute settings still apply, and " +
+		"hidden chats keep syncing.\n\n`chats` adds single chats whatever their network, by room ID, so renaming a chat " +
+		"doesn't drop it: open a chat and press Alt+o (or Ctrl+p → \"Add or remove this chat in the profile\") to add it to " +
+		"the active profile or take it out. A profile needs networks, chats or both; with `mute_others`, only those notify." +
+		"\n\n```yaml\nprofiles:\n  work: {networks: [slack], mute_others: true}\n  personal: {networks: [whatsapp, telegram, signal]}\n" +
+		"  clients: {chats: ['!AbCd:tuimessenger', '!EfGh:tuimessenger'], mute_others: true}\n```\n\n" +
 		"Networks: `" + strings.Join(KnownNetworks, "`, `") + "` (`facebook` is Messenger).\n")
 	b.WriteString("\n### `colors`\n\nThe defaults are the `tuimessenger` theme's. A colour marked *follows* takes the other colour's value when " +
 		"neither the theme nor you set it.\n\n| Colour | Default | Description |\n|---|---|---|\n")

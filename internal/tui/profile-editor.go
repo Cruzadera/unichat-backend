@@ -21,8 +21,9 @@ type ProfileEditor struct {
 	old    string // the profile's name before editing; "" for a new one
 	name   []rune
 	chosen map[string]bool
-	mute   bool // mute_others: notifications only from the chosen networks
-	cursor int  // the selected row: a network, or muteRow
+	chats  []string // the profile's single chats, kept as they are (Alt+o adds and removes them)
+	mute   bool     // mute_others: notifications only from the chosen networks
+	cursor int      // the selected row: a network, or muteRow
 	err    string
 	frame  *panelFrame
 	top    int // the panel's last drawn top row, for mouse clicks
@@ -38,6 +39,7 @@ func NewProfileEditor(view *MainView, p *config.Profile) *ProfileEditor {
 			e.chosen[n] = true
 		}
 		e.mute = p.MuteOthers
+		e.chats = slices.Clone(p.Chats)
 		title = " " + profileIcon + " Edit " + p.Name + " "
 	}
 	e.frame = &panelFrame{inner: &profileEditorBody{e}, title: title}
@@ -150,11 +152,11 @@ func (e *ProfileEditor) save() {
 		return
 	}
 	networks := e.chosenNetworks()
-	if len(networks) == 0 {
+	if len(networks) == 0 && len(e.chats) == 0 {
 		e.err = "Tick at least one network (Space)"
 		return
 	}
-	if err := e.view.saveProfile(e.old, config.Profile{Name: name, Networks: networks, MuteOthers: e.mute}); err != nil {
+	if err := e.view.saveProfile(e.old, config.Profile{Name: name, Networks: networks, Chats: e.chats, MuteOthers: e.mute}); err != nil {
 		e.err = "Couldn't save: " + err.Error()
 		return
 	}

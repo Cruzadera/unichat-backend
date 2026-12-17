@@ -12,6 +12,7 @@ import (
 
 	"github.com/whyyor/tuimessenger/internal/rpc/client"
 	"github.com/whyyor/tuimessenger/internal/tui/config"
+	"maunium.net/go/mautrix/id"
 )
 
 // Which networks the active profile shows; anything unknown shows every chat, so nothing hides by mistake.
@@ -75,7 +76,7 @@ func TestProfileFiltersSidebarAndSwitcher(t *testing.T) {
 
 	rooms := main.matrix.ReversedRoomList.Current()
 	var names []string
-	for _, r := range listedRooms(rooms, "!wa:x", main.roomList.hiddenNetworks()) {
+	for _, r := range listedRooms(rooms, "!wa:x", main.roomList.hiddenRooms()) {
 		names = append(names, r.Name)
 	}
 	slices.Sort(names)
@@ -494,7 +495,7 @@ func TestMutedByProfile(t *testing.T) {
 		{"gone", "whatsapp", false},          // not defined: never mute
 	} {
 		main.config.Preferences.Profile = tc.profile
-		if got := main.mutedByProfile(tc.bridge); got != tc.muted {
+		if got := main.mutedByProfile("", tc.bridge); got != tc.muted {
 			t.Errorf("profile %q, %q chat: muted %v, want %v", tc.profile, tc.bridge, got, tc.muted)
 		}
 	}
@@ -592,4 +593,125 @@ func TestProfileEditorFits(t *testing.T) {
 	if narrow := draw(36); !strings.Contains(narrow, "…") {
 		t.Errorf("a narrow screen should mark cut rows:\n%s", narrow)
 	}
+}
+
+// A profile's single chats are listed whatever their network, in the sidebar and Ctrl+k, next to its networks' chats.
+func TestProfileChatsFilterLists(t *testing.T) {
+	resetLoggedOut(t)
+	main := networksMain(t) // "Peter" on WhatsApp (!wa:x), "Nadia" on Messenger (!fb:x)
+	main.config.Profiles = []config.Profile{
+		{Name: "work", Chats: []string{"!wa:x"}},
+		{Name: "mixed", Networks: []string{"facebook"}, Chats: []string{"!wa:x"}},
+	}
+	sidebar := func() []string {
+		var names []string
+		for _, r := range listedRooms(main.matrix.ReversedRoomList.Current(), "", main.roomList.hiddenRooms()) {
+			names = append(names, r.Name)
+		}
+		slices.Sort(names)
+		return names
+	}
+
+	main.config.Preferences.Profile = "work"
+	if got := sidebar(); !slices.Equal(got, []string{"Peter"}) {
+		t.Errorf("work sidebar: %v, want only Peter", got)
+	}
+	if got := switcherNames(NewFuzzySearchModal(main, 42, 12)); !slices.Equal(got, []string{"Peter"}) {
+		t.Errorf("work Ctrl+k: %v, want only Peter", got)
+	}
+	main.config.Preferences.Profile = "mixed"
+	if got := sidebar(); !slices.Equal(got, []string{"Nadia", "Peter"}) {
+		t.Errorf("mixed sidebar: %v", got)
+	}
+	main.config.Preferences.Profile = "all"
+	if got := sidebar(); !slices.Equal(got, []string{"Nadia", "Peter"}) {
+		t.Errorf("all sidebar: %v", got)
+	}
+
+	// Logged out of WhatsApp: its chats stay hidden even when a profile lists them.
+	main.config.Preferences.Profile = "work"
+	noteNetworks([]client.Network{{Name: "whatsapp"}})
+	if got := sidebar(); len(got) != 0 {
+		t.Errorf("logged-out chat listed: %v", got)
+	}
+}
+
+// mute_others lets a profile's single chats notify, and only those outside its networks and chats stay quiet.
+func TestMutedByProfileChats(t *testing.T) {
+	resetLoggedOut(t)
+	main := networksMain(t)
+	main.config.Profiles = []config.Profile{
+		{Name: "work", Chats: []string{"!wa:x"}, MuteOthers: true},
+		{Name: "quiet", Chats: []string{"!wa:x"}},
+	}
+	for _, tc := range []struct {
+		profile, room, bridge string
+		muted                 bool
+	}{
+		{"work", "!wa:x", "whatsapp", false}, // its chat pings
+		{"work", "!wa:y", "whatsapp", true},  // the network's other chats don't
+		{"work", "!tg:x", "telegram", true},
+		{"quiet", "!wa:y", "whatsapp", false}, // no mute_others
+		{"all", "!wa:y", "whatsapp", false},
+	} {
+		main.config.Preferences.Profile = tc.profile
+		if got := main.mutedByProfile(id.RoomID(tc.room), tc.bridge); got != tc.muted {
+			t.Errorf("profile %q, chat %s: muted %v, want %v", tc.profile, tc.room, got, tc.muted)
+		}
+	}
+}
+
+// Alt+o adds the open chat to the active profile by room ID and takes it out again, in memory and in
+// tuimessenger.yaml (comments kept); with no profile of yours active, or a profile's last chat, nothing changes.
+func TestToggleProfileChat(t *testing.T) {
+	main, path := editorMain(t, "# mine\nprofiles:\n  work: {networks: [slack]}\n  solo: {chats: ['!fb:x']}\n")
+	uf, problems := config.ParseUserFile(mustRead(t, path), t.TempDir())
+	if len(problems) > 0 {
+		t.Fatal(problems)
+	}
+	main.config.Profiles = uf.Profiles
+	read := func() string { return string(mustRead(t, path)) }
+
+	main.config.Preferences.Profile = "work"
+	main.toggleProfileChat() // no chat open
+	main.currentRoom = &RoomView{Room: main.matrix.GetRoom("!wa:x"), parent: main}
+
+	main.config.Preferences.Profile = "all"
+	main.toggleProfileChat()
+	if strings.Contains(read(), "!wa:x") {
+		t.Error("all isn't one of your profiles: nothing to add to")
+	}
+
+	main.config.Preferences.Profile = "work"
+	main.toggleProfileChat()
+	if p := main.config.FindProfile("work"); !p.HasChat("!wa:x") || !slices.Equal(p.Networks, []string{"slack"}) {
+		t.Errorf("added in memory: %+v", p)
+	}
+	if got := read(); !strings.Contains(got, "# mine") || !strings.Contains(got, "chats: ['!wa:x']") || !strings.Contains(got, "networks: [slack]") {
+		t.Errorf("added in the file:\n%s", got)
+	}
+	if got := listedRooms(main.matrix.ReversedRoomList.Current(), "", main.roomList.hiddenRooms()); len(got) != 1 || got[0].Name != "Peter" {
+		t.Errorf("work now lists Peter: %v", got)
+	}
+
+	main.toggleProfileChat()
+	if main.config.FindProfile("work").HasChat("!wa:x") || strings.Contains(read(), "!wa:x") {
+		t.Errorf("removed:\n%s", read())
+	}
+
+	main.config.Preferences.Profile = "solo"
+	main.currentRoom = &RoomView{Room: main.matrix.GetRoom("!fb:x"), parent: main}
+	main.toggleProfileChat()
+	if !main.config.FindProfile("solo").HasChat("!fb:x") || !strings.Contains(read(), "!fb:x") {
+		t.Error("a profile's last chat stays: it would show nothing")
+	}
+}
+
+func mustRead(t *testing.T, path string) []byte {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
 }

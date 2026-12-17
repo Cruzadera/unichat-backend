@@ -31,13 +31,13 @@ func historyExhausted(timeline []*database.Event, cleared time.Time) bool {
 
 // listedRooms drops chats with nothing visible since their /clear point; a
 // new message moves SortingTimestamp past it and brings the chat back. It also
-// drops chats of networks hidden says are logged out (nil hides none). The
+// drops the chats hidden says to leave out (logged-out networks, chats outside the profile; nil hides none). The
 // open chat stays listed so it doesn't vanish while you're in it.
-func listedRooms(rooms []*store.RoomListEntry, open id.RoomID, hidden func(bridge string) bool) []*store.RoomListEntry {
+func listedRooms(rooms []*store.RoomListEntry, open id.RoomID, hidden func(room *store.RoomListEntry) bool) []*store.RoomListEntry {
 	out := rooms[:0:0]
 	for _, room := range rooms {
 		if room.RoomID != open {
-			if hidden != nil && hidden(room.Bridge) {
+			if hidden != nil && hidden(room) {
 				continue
 			}
 			if !room.ClearedAt.IsZero() && !room.SortingTimestamp.After(room.ClearedAt) {

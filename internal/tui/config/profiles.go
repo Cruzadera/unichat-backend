@@ -2,13 +2,22 @@
 // tuimessenger.yaml.
 package config
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
-// Profile is a named set of networks: while it's active, only their chats are listed.
+// Profile is a named set of networks and single chats: while it's active, only their chats are listed.
 type Profile struct {
 	Name       string
 	Networks   []string
-	MuteOthers bool // while this profile is active, no notifications from chats outside it
+	Chats      []string // room IDs of chats it shows whatever their network, e.g. a few work chats on WhatsApp
+	MuteOthers bool     // while this profile is active, no notifications from chats outside it
+}
+
+// HasChat says whether the profile lists the chat with this room ID on its own.
+func (p *Profile) HasChat(roomID string) bool {
+	return slices.Contains(p.Chats, roomID)
 }
 
 // KnownNetworks are the network names a profile may list; add new networks here too (tui can't be imported here).
@@ -41,4 +50,12 @@ func (config *Config) ProfileNetworks() (networkList []string, all bool) {
 	}
 
 	return nil, true
+}
+
+// ProfileChats is the single chats the active profile shows on top of its networks (none for all or network profiles).
+func (config *Config) ProfileChats() []string {
+	if p := config.FindProfile(config.Preferences.Profile); p != nil {
+		return p.Chats
+	}
+	return nil
 }

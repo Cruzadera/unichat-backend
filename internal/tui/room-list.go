@@ -127,7 +127,7 @@ func (list *RoomList) BrowseStep(down bool) id.RoomID {
 	// sidebar is hidden.
 	if list.parent != nil {
 		list.lock.Lock()
-		list.rooms = applyLocalSeen(list.parent.matrix, listedRooms(list.parent.matrix.ReversedRoomList.Current(), list.selected, list.hiddenNetworks()))
+		list.rooms = applyLocalSeen(list.parent.matrix, listedRooms(list.parent.matrix.ReversedRoomList.Current(), list.selected, list.hiddenRooms()))
 		list.lock.Unlock()
 	}
 	var next id.RoomID
@@ -267,10 +267,38 @@ func (list *RoomList) hiddenNetworksFor(withProfile bool) func(bridge string) bo
 	}
 }
 
+// hiddenRooms is the rule for leaving a chat out of the lists: hiddenNetworks, except that the active profile's
+// single chats (profiles.<name>.chats) are shown whatever their network, unless that network is logged out.
+func (list *RoomList) hiddenRooms() func(room *store.RoomListEntry) bool {
+	return list.hiddenRoomsFor(true)
+}
+
+// hiddenRoomsFor is hiddenRooms, without the profile when withProfile is false (Ctrl+k's "all chats").
+func (list *RoomList) hiddenRoomsFor(withProfile bool) func(room *store.RoomListEntry) bool {
+	byNetwork := list.hiddenNetworksFor(withProfile)
+	var chats []string
+	if withProfile {
+		chats = list.parent.config.ProfileChats()
+	}
+	if len(chats) == 0 {
+		return func(room *store.RoomListEntry) bool { return byNetwork(room.Bridge) }
+	}
+	loggedOut := networkLoggedOut
+	if list.parent.config.Preferences.ShowLoggedOut {
+		loggedOut = func(string) bool { return false }
+	}
+	return func(room *store.RoomListEntry) bool {
+		if slices.Contains(chats, string(room.RoomID)) {
+			return loggedOut(room.Bridge)
+		}
+		return byNetwork(room.Bridge)
+	}
+}
+
 // UnreadRooms is the hint screen's list: see unreadRooms.
 func (list *RoomList) UnreadRooms() []*store.RoomListEntry {
 	muted := list.mutedSet()
-	return unreadRooms(applyLocalSeen(list.parent.matrix, listedRooms(list.parent.matrix.ReversedRoomList.Current(), "", list.hiddenNetworks())), muted)
+	return unreadRooms(applyLocalSeen(list.parent.matrix, listedRooms(list.parent.matrix.ReversedRoomList.Current(), "", list.hiddenRooms())), muted)
 }
 
 // unreadRooms keeps chats with unread messages (or marked unread) that
@@ -313,7 +341,7 @@ func (list *RoomList) Draw(screen mauview.Screen) {
 		screen = &mauview.ProxyScreen{Parent: screen, OffsetY: 1, Width: w, Height: max(h-1, 0)}
 	}
 	list.lock.Lock()
-	list.rooms = applyLocalSeen(list.parent.matrix, listedRooms(list.parent.matrix.ReversedRoomList.Current(), list.selected, list.hiddenNetworks()))
+	list.rooms = applyLocalSeen(list.parent.matrix, listedRooms(list.parent.matrix.ReversedRoomList.Current(), list.selected, list.hiddenRooms()))
 	list.width, list.height = screen.Size()
 	roomSlice := list.rooms[min(len(list.rooms), list.scrollOffset):min(len(list.rooms), list.scrollOffset+list.height)]
 	muted := list.mutedSet()

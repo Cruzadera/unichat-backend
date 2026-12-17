@@ -112,6 +112,8 @@ func (p *CommandPalette) commandItems() []*paletteItem {
 			with("filter work personal networks show only"),
 		cmd("New profile", "show only some networks' chats", func() { view.ShowModal(NewProfileEditor(view, nil)) }).
 			with("create add profile filter work"),
+		cmd("Add or remove this chat in the profile", keyHint(main, "toggle_profile_chat"), view.toggleProfileChat).
+			with("profile chat include exclude work filter"),
 		cmd("Keys and commands (help)", keyHint(main, "help"), view.ShowHelp).with("shortcuts keybindings hotkeys"),
 		cmd("Networks", "log in, log out, Telegram keys", view.OpenNetworks).with(networksKeywords),
 		cmd("Resync with server", keyHint(main, "resync"), func() { go view.parent.Resync() }).with("refresh reload sync"),

@@ -306,6 +306,20 @@ func (uf *UserFile) parseProfile(node *yaml.Node) []string {
 						profile.Networks = append(profile.Networks, item.Value)
 					}
 				}
+			case "chats":
+				if valueNode.Kind != yaml.SequenceNode {
+					bad("line %d: profiles.%s.chats should be a list of room IDs, like ['!abc:tuimessenger']", keyNode.Line, name)
+					continue
+				}
+				for _, item := range valueNode.Content {
+					if !strings.HasPrefix(item.Value, "!") {
+						bad("line %d: profiles.%s.chats: %q isn't a room ID (they start with !)", item.Line, name, item.Value)
+						continue
+					}
+					if !slices.Contains(profile.Chats, item.Value) {
+						profile.Chats = append(profile.Chats, item.Value)
+					}
+				}
 			case "mute_others":
 				var on bool
 				if valueNode.Decode(&on) != nil {
@@ -314,11 +328,11 @@ func (uf *UserFile) parseProfile(node *yaml.Node) []string {
 				}
 				profile.MuteOthers = on
 			default:
-				bad("line %d: unknown profile setting %q%s", keyNode.Line, keyNode.Value, didYouMean(keyNode.Value, []string{"networks", "mute_others"}))
+				bad("line %d: unknown profile setting %q%s", keyNode.Line, keyNode.Value, didYouMean(keyNode.Value, []string{"networks", "chats", "mute_others"}))
 			}
 		}
-		if len(profile.Networks) == 0 {
-			bad("line %d: profile has no networks %q, so it would show nothing", line, name)
+		if len(profile.Networks) == 0 && len(profile.Chats) == 0 {
+			bad("line %d: profile has no networks or chats %q, so it would show nothing", line, name)
 			continue
 		}
 

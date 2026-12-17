@@ -113,10 +113,10 @@ func NewFuzzySearchModal(mainView *MainView, width int, height int) *FuzzySearch
 // unless everything is on. A new slice, as the store owns the old one.
 func (fs *FuzzySearchModal) loadRooms() {
 	mainView := fs.parent
-	hidden := mainView.roomList.hiddenNetworksFor(!fs.everything)
+	hidden := mainView.roomList.hiddenRoomsFor(!fs.everything)
 	fs.roomList = nil
 	for _, room := range applyLocalSeen(mainView.matrix, mainView.matrix.ReversedRoomList.Current()) {
-		if (mainView.currentRoom == nil || room.RoomID != mainView.currentRoom.Room.ID) && !hidden(room.Bridge) {
+		if (mainView.currentRoom == nil || room.RoomID != mainView.currentRoom.Room.ID) && !hidden(room) {
 			fs.roomList = append(fs.roomList, room)
 		}
 	}

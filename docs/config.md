@@ -215,12 +215,15 @@ Generated from tuimessenger's code, so it's always complete.
 
 ### `profiles`
 
-Named sets of networks: while one is active (`preferences.profile`), only the chats of its networks are listed in the chat list and Ctrl+k. The chat you have open always stays. `all` is built in and shows every chat. Create, edit (Ctrl+e) and delete (Ctrl+d) them from the Ctrl+o switcher too; it writes this section for you, comments kept. `mute_others: true` (or "Mute others" in the editor) silences notifications from every other network while the profile is active; unread counts stay.
+Named sets of networks: while one is active (`preferences.profile`), only the chats of its networks are listed in the chat list and Ctrl+k. The chat you have open always stays. `all` is built in and shows every chat. Create, edit (Ctrl+e) and delete (Ctrl+d) them from the Ctrl+o switcher too; it writes this section for you, comments kept. `mute_others: true` (or "Mute others" in the editor) silences notifications from every other network while the profile is active; unread counts stay. Your chats' own mute settings still apply, and hidden chats keep syncing.
+
+`chats` adds single chats whatever their network, by room ID, so renaming a chat doesn't drop it: open a chat and press Alt+o (or Ctrl+p → "Add or remove this chat in the profile") to add it to the active profile or take it out. A profile needs networks, chats or both; with `mute_others`, only those notify.
 
 ```yaml
 profiles:
   work: {networks: [slack], mute_others: true}
   personal: {networks: [whatsapp, telegram, signal]}
+  clients: {chats: ['!AbCd:tuimessenger', '!EfGh:tuimessenger'], mute_others: true}
 ```
 
 Networks: `whatsapp`, `telegram`, `slack`, `instagram`, `facebook`, `signal` (`facebook` is Messenger).
@@ -282,6 +285,7 @@ Every action and its default keys, by table. Keys are written like `Ctrl+k`, `Al
 |---|---|---|
 | `search_rooms` | `Alt+k`, `Ctrl+k` | Jump to a chat |
 | `switch_profile` | `Ctrl+o` | Switch profile: which chats are listed |
+| `toggle_profile_chat` | `Alt+o` | Add the open chat to the active profile, or take it out |
 | `command_palette` | `Ctrl+p` | Command palette: every command, chat and key |
 | `help` | `F1` | Show every key and command |
 | `next_room` | `Alt+Down`, `Ctrl+Down` | Next chat |

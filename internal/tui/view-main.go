@@ -454,6 +454,8 @@ func (view *MainView) OnKeyEvent(event mauview.KeyEvent) bool {
 		view.ShowModal(NewFuzzySearchModal(view, 60, 18))
 	case "switch_profile":
 		view.ShowModal(NewProfileSwitcher(view))
+	case "toggle_profile_chat":
+		view.toggleProfileChat()
 	case "scroll_up":
 		msgView := view.currentRoom.MessageView()
 		msgView.AddScrollOffset(msgView.TotalHeight())
@@ -689,7 +691,7 @@ func (view *MainView) NotifyMessage(room *store.RoomStore, notif jsoncmd.SyncNot
 	if view.config.Preferences.DisableNotifications || !notificationsAllowed(room.BridgeID()) {
 		return
 	}
-	if view.mutedByProfile(room.BridgeID()) {
+	if view.mutedByProfile(room.ID, room.BridgeID()) {
 		debug.Print("Not notifying outside the profile", view.config.Preferences.Profile)
 		return
 	}

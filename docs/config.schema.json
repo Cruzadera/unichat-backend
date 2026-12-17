@@ -236,6 +236,7 @@
             "enum": [
               "search_rooms",
               "switch_profile",
+              "toggle_profile_chat",
               "command_palette",
               "help",
               "next_room",
@@ -462,10 +463,31 @@
     "profiles": {
       "additionalProperties": {
         "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "networks"
+            ]
+          },
+          {
+            "required": [
+              "chats"
+            ]
+          }
+        ],
         "properties": {
+          "chats": {
+            "description": "Single chats it shows whatever their network, by room ID (Alt+o adds or removes the open chat).",
+            "items": {
+              "pattern": "^!",
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
           "mute_others": {
             "default": false,
-            "description": "While it's active, only its networks send notifications (unread counts stay).",
+            "description": "While it's active, only its networks and chats send notifications (unread counts stay).",
             "type": "boolean"
           },
           "networks": {
@@ -486,12 +508,9 @@
             "uniqueItems": true
           }
         },
-        "required": [
-          "networks"
-        ],
         "type": "object"
       },
-      "description": "Profiles: named sets of networks; preferences.profile picks the one to show. \"all\" is built in.",
+      "description": "Profiles: named sets of networks and chats; preferences.profile picks the one to show. \"all\" is built in.",
       "type": "object"
     },
     "theme": {

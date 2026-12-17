@@ -4,6 +4,8 @@ package tui
 import (
 	"slices"
 
+	"maunium.net/go/mautrix/id"
+
 	"github.com/whyyor/tuimessenger/internal/tui/config"
 )
 
@@ -50,9 +52,10 @@ func loggedInNetworks() []string {
 	return names
 }
 
-// mutedByProfile says whether the active profile mutes notifications from bridge's chats (mute_others): only
-// your own profiles can, and only for networks outside them.
-func (view *MainView) mutedByProfile(bridge string) bool {
+// mutedByProfile says whether the active profile mutes notifications from a chat (mute_others): only your own
+// profiles can, and only for chats outside both their networks and their single chats. The chat's own mute is
+// untouched: this only skips the desktop notification, the unread count stays.
+func (view *MainView) mutedByProfile(roomID id.RoomID, bridge string) bool {
 	profile := view.config.FindProfile(view.config.Preferences.Profile)
 	if profile == nil {
 		return false
@@ -60,5 +63,5 @@ func (view *MainView) mutedByProfile(bridge string) bool {
 	if !profile.MuteOthers {
 		return false
 	}
-	return !slices.Contains(profile.Networks, bridge)
+	return !slices.Contains(profile.Networks, bridge) && !profile.HasChat(string(roomID))
 }

@@ -144,3 +144,40 @@ func TestParseMuteOthers(t *testing.T) {
 		t.Errorf("work mutes, play doesn't: %+v", uf.Profiles)
 	}
 }
+
+// chats lists single chats by room ID, with or without networks; ids that aren't room IDs are warned about, and a
+// profile with neither networks nor chats is still refused.
+func TestParseProfileChats(t *testing.T) {
+	uf, problems := ParseUserFile([]byte("profiles:\n"+
+		"  work: {chats: ['!a:x', '!b:x', '!a:x'], mute_others: true}\n"+
+		"  mixed: {networks: [slack], chats: ['!c:x', nope]}\n"+
+		"  empty: {chats: []}\n"), t.TempDir())
+	cfg := &Config{Profiles: uf.Profiles}
+	work := cfg.FindProfile("work")
+	if work == nil || len(work.Networks) != 0 || !slices.Equal(work.Chats, []string{"!a:x", "!b:x"}) || !work.MuteOthers {
+		t.Errorf("work: %+v", work)
+	}
+	if !work.HasChat("!b:x") || work.HasChat("!c:x") {
+		t.Error("HasChat")
+	}
+	mixed := cfg.FindProfile("mixed")
+	if mixed == nil || !slices.Equal(mixed.Chats, []string{"!c:x"}) || !slices.Equal(mixed.Networks, []string{"slack"}) {
+		t.Errorf("mixed: %+v", mixed)
+	}
+	if cfg.FindProfile("empty") != nil {
+		t.Error("a profile with no networks and no chats shows nothing and is refused")
+	}
+	for _, want := range []string{`line 3: profiles.mixed.chats: "nope" isn't a room ID`, "line 4: profile has no networks or chats"} {
+		if !slices.ContainsFunc(problems, func(p string) bool { return strings.Contains(p, want) }) {
+			t.Errorf("no problem containing %q in %v", want, problems)
+		}
+	}
+	cfg.Preferences.Profile = "work"
+	if !slices.Equal(cfg.ProfileChats(), []string{"!a:x", "!b:x"}) {
+		t.Errorf("ProfileChats: %v", cfg.ProfileChats())
+	}
+	cfg.Preferences.Profile = "all"
+	if cfg.ProfileChats() != nil {
+		t.Error("all has no single chats")
+	}
+}
