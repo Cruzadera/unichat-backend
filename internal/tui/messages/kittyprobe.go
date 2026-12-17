@@ -29,7 +29,7 @@ func kittyReplyDone(reply []byte) bool {
 // Ghostty terminals that answer while its Kitty graphics are on). Call before the screen takes over the terminal, or
 // the answer would arrive as keys. protocol is the image_protocol setting; only "auto" probes.
 func DetectKittyGraphics(protocol string) {
-	if kittyTerminalSupported || (protocol != "" && protocol != "auto") {
+	if kittyTerminalSupported || (protocol != "" && protocol != "auto") || terminalLacksPlaceholders() {
 		return
 	}
 	kittyTerminalSupported = probeKittyGraphics(kittyProbeTimeout)

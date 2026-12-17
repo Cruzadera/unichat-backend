@@ -47,6 +47,13 @@ var kittyTerminalSupported = func() bool {
 		strings.Contains(term, "ghostty") || strings.Contains(term, "kitty")
 }()
 
+// terminalLacksPlaceholders reports terminals that answer the kitty graphics query but don't implement unicode
+// placeholders (Konsole): they draw the image at the cursor and show the placeholder cells as stray glyphs, which
+// breaks the layout. image_protocol: kitty still forces the protocol.
+func terminalLacksPlaceholders() bool {
+	return os.Getenv("KONSOLE_VERSION") != "" || os.Getenv("TERM_PROGRAM") == "konsole"
+}
+
 var (
 	kittyTTY     *os.File
 	kittyTTYOnce sync.Once

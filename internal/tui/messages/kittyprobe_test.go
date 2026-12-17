@@ -76,3 +76,10 @@ func TestDetectKittyGraphicsRespectsSetting(t *testing.T) {
 		t.Error("a terminal known by name stays supported")
 	}
 }
+
+func TestKonsoleSkipsKittyProbe(t *testing.T) {
+	t.Setenv("KONSOLE_VERSION", "261200")
+	if !terminalLacksPlaceholders() {
+		t.Fatal("Konsole must be treated as lacking unicode placeholders")
+	}
+}
