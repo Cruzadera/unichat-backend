@@ -62,6 +62,9 @@ type App struct {
 
 	historyLocks sync.Map // room ID → *sync.Mutex: one older-history fetch per chat, so a slow one doesn't block others
 
+	pinLock      sync.Mutex
+	pinRefreshed map[id.RoomID]time.Time // when each chat's pins were last asked for
+
 	reconnectLock sync.Mutex
 	lastReconnect time.Time // when a client last made us reconnect a network
 
@@ -320,6 +323,8 @@ func (a *App) SetViewing(ctx context.Context, roomID id.RoomID) {
 		var err error
 		if viewedBridge, viewedPortal, err = a.portalFor(ctx, roomID); err != nil {
 			zerolog.Ctx(ctx).Debug().Err(err).Msg("Viewing a room that isn't a chat")
+		} else {
+			a.RefreshPins(roomID)
 		}
 	}
 	for _, br := range a.allBridges() {

@@ -53,6 +53,7 @@ type fakeBridges struct {
 	loggedOut     []string
 	telegramKeys  string
 	enabled       []string
+	pinRefreshes  []id.RoomID
 }
 
 func (f *fakeBridges) Queue(ctx context.Context, evt *event.Event) error {

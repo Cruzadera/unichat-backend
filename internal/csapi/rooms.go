@@ -197,6 +197,12 @@ func (s *Server) saveFailure(ctx context.Context, evt *event.Event, cause error)
 	}
 }
 
+// PinRefresher is implemented by Bridges that keep a room's pinned messages up to date.
+type PinRefresher interface {
+	// RefreshPins updates a chat's pinned messages in the background; they arrive through /sync.
+	RefreshPins(roomID id.RoomID)
+}
+
 // messages pages backwards through a room's history; when the store runs out, it asks the network for more.
 func (s *Server) messages(r *http.Request) (any, error) {
 	ctx := r.Context()
@@ -214,6 +220,10 @@ func (s *Server) messages(r *http.Request) (any, error) {
 		limit = 10
 	}
 	before := parseOrderToken(from)
+	// A plain Matrix client loads history when it opens a chat, which is its only sign that one was opened.
+	if pins, ok := s.Bridges.(PinRefresher); ok {
+		pins.RefreshPins(roomID)
+	}
 
 	history, err := s.Store.RoomHistory(ctx, roomID, before, limit)
 	if err != nil {
