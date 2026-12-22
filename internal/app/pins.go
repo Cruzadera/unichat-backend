@@ -67,6 +67,7 @@ func (a *App) refreshPins(ctx context.Context, br *bridgev2.Bridge, portal *brid
 	if err != nil {
 		return err
 	}
+	zerolog.Ctx(ctx).Info().Str("network", string(br.ID)).Int("pins", len(pins)).Msg("Refreshed pinned messages")
 	content := store.PinnedContentOf(pins)
 	current, err := a.Store.GetState(ctx, portal.MXID, event.StatePinnedEvents, "")
 	if err != nil {
