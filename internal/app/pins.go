@@ -24,6 +24,14 @@ const (
 
 var _ csapi.PinRefresher = (*App)(nil)
 
+// refreshPinsNow refreshes without waiting out the time since the last one.
+func (a *App) refreshPinsNow(roomID id.RoomID) {
+	a.pinLock.Lock()
+	delete(a.pinRefreshed, roomID)
+	a.pinLock.Unlock()
+	a.RefreshPins(roomID)
+}
+
 // RefreshPins updates a chat's pinned messages in the background.
 func (a *App) RefreshPins(roomID id.RoomID) {
 	a.pinLock.Lock()

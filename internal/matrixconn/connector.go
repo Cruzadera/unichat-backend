@@ -38,6 +38,9 @@ type Connector struct {
 	// FetchDirect opens direct media (a file still on its network), downloading it first if needed. Without it,
 	// media that came from a network can't be sent on, e.g. a received sticker sent again.
 	FetchDirect func(ctx context.Context, fileID string) (*os.File, error)
+
+	// OnNotice, if set, is told of each notice a network sends to a chat, once it's saved.
+	OnNotice func(roomID id.RoomID)
 }
 
 var (

@@ -64,6 +64,9 @@ func (i *Intent) SendMessage(ctx context.Context, roomID id.RoomID, evtType even
 		return nil, err
 	}
 	i.c.log.Debug().Stringer("room_id", roomID).Stringer("sender", i.mxid).Str("type", evtType.Type).Msg("Saved event")
+	if i.c.OnNotice != nil && evtType == event.EventMessage && isNotice(content) {
+		i.c.OnNotice(roomID)
+	}
 	return &mautrix.RespSendEvent{EventID: evt.ID}, nil
 }
 
@@ -392,4 +395,11 @@ func (i *Intent) GetEvent(ctx context.Context, roomID id.RoomID, eventID id.Even
 		return nil, mautrix.MNotFound.WithMessage("event %s not found", eventID)
 	}
 	return evt.Event, nil
+}
+
+func isNotice(content *event.Content) bool {
+	if message, ok := content.Parsed.(*event.MessageEventContent); ok {
+		return message.MsgType == event.MsgNotice
+	}
+	return content.Raw["msgtype"] == string(event.MsgNotice)
 }

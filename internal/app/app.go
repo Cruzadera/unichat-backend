@@ -143,6 +143,7 @@ func (a *App) newBridge(name string) (*netBridge, error) {
 		return nil, err
 	}
 	conn := matrixconn.New(log, a.Store, a.media, a.typing, name, a.opts.ServerName, a.opts.Owner)
+	conn.OnNotice = a.refreshPinsNow // a pin or unpin arrives as a notice
 	conn.FetchDirect = func(ctx context.Context, fileID string) (*os.File, error) {
 		file, _, err := a.FetchMedia(ctx, fileID, nil)
 		return file, err

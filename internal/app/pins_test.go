@@ -14,6 +14,7 @@ import (
 	"maunium.net/go/mautrix/id"
 
 	"github.com/whyyor/tuimessenger/internal/config"
+	"github.com/whyyor/tuimessenger/internal/matrixconn"
 	"github.com/whyyor/tuimessenger/internal/store"
 )
 
@@ -166,10 +167,22 @@ func TestViewingRefreshesPinsThrottled(t *testing.T) {
 	c.waitPinned()
 	first, _ := c.state()
 
+	// Only opening the chat again is under test, so the notice doesn't refresh by itself.
+	c.br.Matrix.(*matrixconn.Connector).OnNotice = nil
 	c.notice("Unpinned a message", target)
 	c.a.RefreshPins(c.portal.MXID)
 	time.Sleep(100 * time.Millisecond)
 	if evt, _ := c.state(); evt.ID != first.ID {
 		t.Error("the same room was refreshed again right away")
 	}
+}
+
+// A chat already open asks for no more history: the notice itself has to refresh it, at once.
+func TestPinNoticeRefreshesWithoutOpeningTheChat(t *testing.T) {
+	c := newPinChat(t, "whatsapp")
+	target := c.send(map[string]any{"msgtype": "m.text", "body": "hello"})
+	c.a.RefreshPins(c.portal.MXID) // opened a moment before the pin: the next one on opening is a minute away
+	time.Sleep(100 * time.Millisecond)
+	c.notice("Pinned a message", target)
+	c.waitPinned()
 }
