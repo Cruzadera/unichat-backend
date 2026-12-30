@@ -50,10 +50,8 @@ func (a *App) RefreshPins(roomID id.RoomID) {
 			a.opts.Log.Debug().Err(err).Stringer("room_id", roomID).Msg("No pins for a room that isn't a chat")
 			return
 		}
-		ctx, cancel := context.WithTimeout(br.BackgroundCtx, pinRefreshTimeout)
-		defer cancel()
-		if err = a.refreshPins(ctx, br, portal); err != nil {
-			zerolog.Ctx(ctx).Warn().Err(err).Stringer("room_id", roomID).Msg("Failed to refresh pinned messages")
+		if err = a.refreshPins(br.BackgroundCtx, br, portal); err != nil {
+			zerolog.Ctx(br.BackgroundCtx).Warn().Err(err).Stringer("room_id", roomID).Msg("Failed to refresh pinned messages")
 		}
 	}()
 }
@@ -63,6 +61,9 @@ func (a *App) refreshPins(ctx context.Context, br *bridgev2.Bridge, portal *brid
 	lock, _ := a.pinWrites.LoadOrStore(portal.MXID, &sync.Mutex{})
 	lock.(*sync.Mutex).Lock()
 	defer lock.(*sync.Mutex).Unlock()
+	// Counted from here, so waiting for an earlier refresh doesn't eat into it.
+	ctx, cancel := context.WithTimeout(ctx, pinRefreshTimeout)
+	defer cancel()
 
 	var pins []store.Pin
 	var err error
