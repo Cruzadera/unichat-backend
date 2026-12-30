@@ -4,6 +4,12 @@
 
 <h1 align="center">tuimessenger</h1>
 
+> **Modified version.** This repository is a fork of [whyyor/tuimessenger](https://github.com/whyyor/tuimessenger),
+> modified since December 2026 as the backend of [UniChat](https://github.com/Cruzadera/unichat). It adds chat lists in
+> profiles, chats pinned to the top and pinned messages. Like the original, it is released under the GNU AGPL, version 3
+> or later (see `LICENSE` and `THIRD_PARTY_NOTICES.md`). The install instructions below install the original project,
+> not this fork: to get these changes, [build from source](#building).
+
 <p align="center">
 All your networks in one terminal app: WhatsApp, Telegram, Slack, Instagram, Messenger and Signal.
 </p>
