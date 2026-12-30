@@ -5,8 +5,9 @@
 <h1 align="center">tuimessenger</h1>
 
 > **Modified version.** This repository is a fork of [whyyor/tuimessenger](https://github.com/whyyor/tuimessenger),
-> modified since December 2026 as the backend of [UniChat](https://github.com/Cruzadera/unichat). It adds chat lists in
-> profiles, chats pinned to the top and pinned messages. Like the original, it is released under the GNU AGPL, version 3
+> modified since December 2026 as the backend of [UniChat](https://github.com/Cruzadera/unichat). It adds single chats in
+> profiles, a profile bar, a start profile with its own notification identity, chats pinned to the top, pinned messages
+> for API clients and an image fix for Konsole. Like the original, it is released under the GNU AGPL, version 3
 > or later (see `LICENSE` and `THIRD_PARTY_NOTICES.md`). The install instructions below install the original project,
 > not this fork: to get these changes, [build from source](#building).
 
@@ -173,7 +174,8 @@ make vet
 Without `goolm`, the build looks for the libolm C library (`olm/olm.h not found`).
 
 Releases: a `vX.Y.Z` tag on `main` builds the binaries for macOS and Linux, publishes the GitHub release and updates
-the Homebrew formula (`.github/workflows/release.yml`).
+the Homebrew formula (`.github/workflows/release.yml`). That workflow runs only in the original repository, so a tag
+publishes nothing from this fork.
 
 ## What's next
 
