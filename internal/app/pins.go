@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"reflect"
+	"sync"
 	"time"
 
 	"github.com/rs/zerolog"
@@ -59,6 +60,10 @@ func (a *App) RefreshPins(roomID id.RoomID) {
 
 // refreshPins asks for a chat's pins and saves them if they changed. On any error the old ones stay.
 func (a *App) refreshPins(ctx context.Context, br *bridgev2.Bridge, portal *bridgev2.Portal) error {
+	lock, _ := a.pinWrites.LoadOrStore(portal.MXID, &sync.Mutex{})
+	lock.(*sync.Mutex).Lock()
+	defer lock.(*sync.Mutex).Unlock()
+
 	var pins []store.Pin
 	var err error
 	switch br.ID {

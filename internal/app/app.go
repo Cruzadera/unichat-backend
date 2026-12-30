@@ -64,6 +64,7 @@ type App struct {
 
 	pinLock      sync.Mutex
 	pinRefreshed map[id.RoomID]time.Time // when each chat's pins were last asked for
+	pinWrites    sync.Map                // room ID → *sync.Mutex: one refresh per chat, so an older one can't win
 
 	reconnectLock sync.Mutex
 	lastReconnect time.Time // when a client last made us reconnect a network
