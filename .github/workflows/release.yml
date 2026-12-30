@@ -21,6 +21,7 @@ permissions:
 
 jobs:
   build:
+    if: github.repository == 'whyyor/tuimessenger'
     strategy:
       matrix:
         # cgo (SQLite) needs native runners; cross-compiling it per target isn't worth the trouble.

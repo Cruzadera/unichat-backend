@@ -15,6 +15,7 @@ permissions:
 
 jobs:
   native:
+    if: github.repository == 'whyyor/tuimessenger'
     strategy:
       fail-fast: false
       matrix:
@@ -32,6 +33,7 @@ jobs:
           "$RUNNER_TEMP/bin/tuimessenger" version | grep -q "^tuimessenger v"
 
   debian:
+    if: github.repository == 'whyyor/tuimessenger'
     # glibc 2.36, like Raspberry Pi OS.
     runs-on: ubuntu-latest
     container: debian:12
@@ -41,6 +43,7 @@ jobs:
       - run: sh install.sh && ~/.local/bin/tuimessenger version
 
   alpine:
+    if: github.repository == 'whyyor/tuimessenger'
     # musl: the script must stop with a clear message, not install a binary that can't start.
     runs-on: ubuntu-latest
     container: alpine:3
