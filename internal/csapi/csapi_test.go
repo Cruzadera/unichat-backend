@@ -228,7 +228,7 @@ func setup(t *testing.T) *env {
 	e := &env{store: st, bridges: &fakeBridges{}}
 	e.conn = matrixconn.New(zerolog.Nop(), st, med, typ, "whatsapp", server, owner)
 	srv := csapi.New(csapi.Options{
-		Log: zerolog.Nop(), Store: st, Media: med, Typing: typ, Bridges: e.bridges, ServerName: server, Owner: owner,
+		Log: zerolog.Nop(), Store: st, Media: med, Typing: typ, Bridges: e.bridges, ServerName: server, Owner: owner, Version: "v9.9.9",
 	})
 	if err = srv.SetPassword(ctx, password); err != nil {
 		t.Fatal(err)

@@ -2,10 +2,12 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"os/signal"
@@ -27,12 +29,13 @@ import (
 const ownerMXID = server.Owner
 
 type flags struct {
-	networks    []string
-	dataDir     string
-	listen      string
-	allowRemote bool
-	login       string
-	setPassword bool
+	networks      []string
+	dataDir       string
+	listen        string
+	allowRemote   bool
+	login         string
+	setPassword   bool
+	passwordStdin bool
 }
 
 func main() {
@@ -51,6 +54,7 @@ func main() {
 	flag.BoolVar(&f.allowRemote, "allow-remote", false, "let -listen use a network address: only on an already encrypted network, e.g. a Tailscale address (the API has no TLS)")
 	flag.StringVar(&f.login, "login", "", "log in to this network (one of -network) before running")
 	flag.BoolVar(&f.setPassword, "set-password", false, "change the password clients log in with")
+	flag.BoolVar(&f.passwordStdin, "password-stdin", false, "set that password from the first line of standard input, then exit")
 	debug := flag.Bool("debug", false, "show debug logs")
 	flag.Parse()
 	if err := checkArgs(flag.Args()); err != nil {
@@ -81,11 +85,17 @@ func checkArgs(args []string) error {
 }
 
 func run(ctx context.Context, log zerolog.Logger, f flags) error {
+	if f.passwordStdin {
+		if isTerminal() {
+			return errors.New("-password-stdin reads the password from a pipe; in a terminal use -set-password")
+		}
+		return passwordFrom(ctx, log, f, os.Stdin)
+	}
 	// Before anything starts, so a wrong -listen fails at once.
 	if err := server.CheckListen(f.listen, f.allowRemote); err != nil {
 		return err
 	}
-	a, err := server.Open(ctx, server.Options{Log: log, DataDir: f.dataDir, Networks: f.networks})
+	a, err := server.Open(ctx, server.Options{Log: log, DataDir: f.dataDir, Networks: f.networks, Version: versionString()})
 	if err != nil {
 		return err
 	}
@@ -112,13 +122,35 @@ func run(ctx context.Context, log zerolog.Logger, f flags) error {
 	return serve(ctx, log, a, f.listen)
 }
 
+// passwordFrom sets the password clients log in with from the first line of in, so a client can choose it with no
+// terminal. No network is started.
+func passwordFrom(ctx context.Context, log zerolog.Logger, f flags, in io.Reader) error {
+	if f.setPassword || f.login != "" || f.allowRemote || (f.listen != "" && f.listen != server.DefaultListen) {
+		return errors.New("-password-stdin only sets the password: use it without -set-password, -login, -listen and -allow-remote")
+	}
+	line, err := bufio.NewReader(in).ReadString('\n')
+	if err != nil && !errors.Is(err, io.EOF) {
+		return fmt.Errorf("failed to read the password: %w", err)
+	}
+	a, err := server.Open(ctx, server.Options{Log: log, DataDir: f.dataDir, Networks: f.networks})
+	if err != nil {
+		return err
+	}
+	defer a.Close()
+	if err = a.ReplacePassword(ctx, strings.TrimSuffix(strings.TrimSuffix(line, "\n"), "\r")); err != nil {
+		return err
+	}
+	log.Info().Msg("Password set")
+	return nil
+}
+
 // ensurePassword generates the client password the first time, or asks for one when -set-password is given.
 func ensurePassword(ctx context.Context, a *server.Backend, term *login.Terminal, change bool) error {
 	if !change {
 		return a.EnsurePassword(ctx)
 	}
 	if !isTerminal() {
-		return errors.New("-set-password asks for the password: run it in a terminal")
+		return errors.New("-set-password asks for the password: run it in a terminal, or pipe it to -password-stdin")
 	}
 	fmt.Println("Choose the password clients will log in with (user \"" + ownerMXID.Localpart() + "\").")
 	for {
@@ -134,13 +166,9 @@ func ensurePassword(ctx context.Context, a *server.Backend, term *login.Terminal
 			fmt.Println("The two didn't match, try again.")
 			continue
 		}
-		if err = a.API.SetPassword(ctx, first); err != nil {
+		if err = a.ReplacePassword(ctx, first); err != nil {
 			fmt.Println(err)
 			continue
-		}
-		// The generated one no longer works.
-		if err = os.Remove(a.PasswordPath()); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
 		}
 		return nil
 	}

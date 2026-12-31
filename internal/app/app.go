@@ -36,6 +36,7 @@ type Options struct {
 	Networks   []string
 	ServerName string
 	Owner      id.UserID
+	Version    string
 }
 
 type App struct {
@@ -115,7 +116,7 @@ func New(ctx context.Context, opts Options) (*App, error) {
 	}
 	a.API = csapi.New(csapi.Options{
 		Log: opts.Log.With().Str("component", "api").Logger(), Store: a.Store, Media: med, Typing: typ,
-		Bridges: a, ServerName: opts.ServerName, Owner: opts.Owner,
+		Bridges: a, ServerName: opts.ServerName, Owner: opts.Owner, Version: opts.Version,
 	})
 	return a, nil
 }

@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"slices"
+	"strconv"
 
 	"gopkg.in/yaml.v3"
 )
@@ -21,7 +22,7 @@ type Config struct {
 }
 
 type Telegram struct {
-	// Your own app keys from https://my.telegram.org (API development tools).
+	// Your own app keys from https://my.telegram.org (API development tools); they win over the built-in ones.
 	APIID   int    `yaml:"api_id"`
 	APIHash string `yaml:"api_hash"`
 }
@@ -46,9 +47,26 @@ func (c *Config) Runnable(networks []string) []string {
 	return out
 }
 
-// HasTelegramKeys reports whether Telegram's app keys (from my.telegram.org) are set.
+// The app keys a build may carry, so Telegram works with nothing to set up. They're never in the repository: the
+// Makefile passes them with -ldflags -X from TELEGRAM_API_ID and TELEGRAM_API_HASH.
+var builtinTelegramAPIID, builtinTelegramAPIHash string
+
+// TelegramKeys is Telegram's app keys: yours when config.yaml has both, else the build's; zero when there are none.
+func (c *Config) TelegramKeys() (int, string) {
+	if c.Telegram.APIID != 0 && c.Telegram.APIHash != "" {
+		return c.Telegram.APIID, c.Telegram.APIHash
+	}
+	id, err := strconv.Atoi(builtinTelegramAPIID)
+	if err != nil || id <= 0 || len(builtinTelegramAPIHash) != 32 {
+		return 0, ""
+	}
+	return id, builtinTelegramAPIHash
+}
+
+// HasTelegramKeys reports whether there are app keys (from my.telegram.org) to run Telegram with.
 func (c *Config) HasTelegramKeys() bool {
-	return c.Telegram.APIID != 0 && c.Telegram.APIHash != ""
+	id, _ := c.TelegramKeys()
+	return id != 0
 }
 
 func (c *Config) wanted() []string {

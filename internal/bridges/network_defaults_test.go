@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	telegram "go.mau.fi/mautrix-telegram/pkg/connector"
 	whatsapp "go.mau.fi/mautrix-whatsapp/pkg/connector"
 
 	"github.com/whyyor/tuimessenger/internal/config"
@@ -25,6 +26,22 @@ func TestNetworkDefaults(t *testing.T) {
 	waCfg := wa.Connector.(*whatsapp.WhatsAppConnector).Config
 	if waCfg.OSName == "tuimessenger" || waCfg.OSName == "" || waCfg.BrowserName != "chrome" {
 		t.Errorf("WhatsApp linked device should look like a web session on this OS: %q / %q", waCfg.OSName, waCfg.BrowserName)
+	}
+}
+
+// Telegram lists the device as UniChat, and gets the keys from the settings.
+func TestTelegramDefaults(t *testing.T) {
+	const hash = "0123456789abcdef0123456789abcdef"
+	tg, err := New("telegram", &config.Config{Telegram: config.Telegram{APIID: 111, APIHash: hash}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tgCfg := tg.Connector.(*telegram.TelegramConnector).Config
+	if tgCfg.DeviceInfo.DeviceModel != "UniChat" {
+		t.Errorf("device = %q, want UniChat", tgCfg.DeviceInfo.DeviceModel)
+	}
+	if tgCfg.APIID != 111 || tgCfg.APIHash != hash {
+		t.Errorf("keys = %d %q", tgCfg.APIID, tgCfg.APIHash)
 	}
 }
 
