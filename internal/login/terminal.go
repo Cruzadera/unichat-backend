@@ -55,8 +55,8 @@ func (t *Terminal) ChooseFlow(flows []bridgev2.LoginFlow) (string, error) {
 func (t *Terminal) Run(ctx context.Context, proc bridgev2.LoginProcess) (*bridgev2.UserLogin, error) {
 	step, err := proc.Start(ctx)
 	for err == nil {
-		if step.Instructions != "" {
-			fmt.Fprintln(t.out, "\n"+step.Instructions)
+		if step.Instructions.Text != "" {
+			fmt.Fprintln(t.out, "\n"+step.Instructions.Text)
 		}
 		switch step.Type {
 		case bridgev2.LoginStepTypeComplete:
@@ -106,15 +106,20 @@ func (t *Terminal) userInput(ctx context.Context, proc bridgev2.LoginProcess, pa
 }
 
 func (t *Terminal) askField(field bridgev2.LoginInputDataField) (string, error) {
-	if field.Description != "" {
+	if field.Description.Text != "" {
 		fmt.Fprintln(t.out, field.Description)
 	}
 	if len(field.Options) > 0 {
-		fmt.Fprintf(t.out, "Options: %s\n", strings.Join(field.Options, ", "))
+		// The value is what the network expects back, so it's what the user has to type.
+		values := make([]string, len(field.Options))
+		for i, option := range field.Options {
+			values[i] = option.Value
+		}
+		fmt.Fprintf(t.out, "Options: %s\n", strings.Join(values, ", "))
 	}
 	secret := field.Type == bridgev2.LoginInputFieldTypePassword || field.Type == bridgev2.LoginInputFieldTypeToken
 	for {
-		value, err := t.ask(field.Name+": ", secret)
+		value, err := t.ask(field.Name.Text+": ", secret)
 		if err != nil {
 			return "", err
 		}

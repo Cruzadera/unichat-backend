@@ -88,6 +88,7 @@ func baseConfig(commandPrefix string) bridgeconfig.BridgeConfig {
 		CrossRoomReplies:          true,
 		OutgoingMessageReID:       false, // we assign event IDs ourselves when the client sends
 		KickMatrixUsers:           true,
+		BridgeMute:                true,
 		EnableSendStateRequests:   true,
 		PhoneNumbersInProfile:     true,
 		Permissions: bridgeconfig.PermissionConfig{

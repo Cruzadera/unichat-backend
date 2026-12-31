@@ -3,11 +3,39 @@ package csapi_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/bridgev2"
 )
+
+// Clients read these as plain strings; mautrix's localizable objects must not reach them.
+func TestLoginTextsArePlainStrings(t *testing.T) {
+	e := setup(t)
+	call := func(method string, path ...any) string {
+		t.Helper()
+		full := append(mautrix.BaseURLPath{"_matrix", "client", "unstable", "com.tuimessenger"}, path...)
+		body, err := e.cli.MakeRequest(context.Background(), method, e.cli.BuildURL(full), nil, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(body)
+	}
+	for body, wants := range map[string][]string{
+		call("GET", "networks"): {`"name":"Email"`, `"description":"Log in with email"`},
+		call("POST", "networks", "slack", "login", "email"): {
+			`"login_id":"L1"`, `"step_id":"pw"`, `"instructions":"Type your password"`,
+			`"name":"Password"`, `"description":""`, `"options":["a"]`,
+		},
+	} {
+		for _, want := range wants {
+			if !strings.Contains(body, want) {
+				t.Errorf("missing %s in %s", want, body)
+			}
+		}
+	}
+}
 
 func TestNetworkLoginAPI(t *testing.T) {
 	e := setup(t)

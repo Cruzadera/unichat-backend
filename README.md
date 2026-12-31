@@ -73,7 +73,7 @@ This is the systemd user unit `unichat-backend.service` on Linux, and the launch
 
 ## Building
 
-Go 1.26+ and a C compiler (cgo, for SQLite). Always build with the `goolm` tag (the Makefile does this); without it,
+Go 1.27+ and a C compiler (cgo, for SQLite). Always build with the `goolm` tag (the Makefile does this); without it,
 the build looks for the libolm C library.
 
 ```sh

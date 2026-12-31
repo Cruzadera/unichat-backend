@@ -50,3 +50,10 @@ func TestOnlyWhatsAppAndTelegram(t *testing.T) {
 		t.Errorf("Available() = %v, want %v", got, want)
 	}
 }
+
+// baseConfig is built by hand, so an option mautrix turns on by default stays off here unless it's set.
+func TestMutesAreBridged(t *testing.T) {
+	if !baseConfig("!x").BridgeMute {
+		t.Error("mutes set on the phone must reach clients")
+	}
+}

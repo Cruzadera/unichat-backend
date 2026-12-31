@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	"maunium.net/go/mautrix"
-	"maunium.net/go/mautrix/bridgev2"
 	"maunium.net/go/mautrix/bridgev2/networkid"
 )
 
@@ -28,8 +27,8 @@ type Network struct {
 	Running bool   `json:"running"`
 	Setup   string `json:"setup,omitempty"`
 	// Logins are the network's accounts (at most one); Flows are the ways to log in.
-	Logins []NetworkLogin       `json:"logins,omitempty"`
-	Flows  []bridgev2.LoginFlow `json:"flows,omitempty"`
+	Logins []NetworkLogin `json:"logins,omitempty"`
+	Flows  LoginFlows     `json:"flows,omitempty"`
 }
 
 // NetworkLogin is a logged-in account of a network.
