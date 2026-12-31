@@ -13,6 +13,7 @@ import (
 
 	"github.com/rs/zerolog"
 	"github.com/tidwall/gjson"
+	"go.mau.fi/util/l10n"
 	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/bridgev2"
 	"maunium.net/go/mautrix/bridgev2/networkid"
@@ -70,7 +71,8 @@ func (f *fakeBridges) Queue(ctx context.Context, evt *event.Event) error {
 func (f *fakeBridges) Networks(ctx context.Context) []csapi.Network {
 	f.lock.Lock()
 	defer f.lock.Unlock()
-	return []csapi.Network{{Name: "slack", State: "CONNECTED", Settings: map[string]bool{"include_channels": f.slackChannels}}}
+	return []csapi.Network{{Name: "slack", State: "CONNECTED", Settings: map[string]bool{"include_channels": f.slackChannels},
+		Flows: []bridgev2.LoginFlow{{ID: "email", Name: l10n.Unlocalized("Email"), Description: l10n.Unlocalized("Log in with email")}}}}
 }
 
 func (f *fakeBridges) SetNetworkSetting(ctx context.Context, network, key string, value bool) error {
@@ -89,7 +91,9 @@ func (f *fakeBridges) StartLogin(ctx context.Context, network, flowID string) (*
 		return nil, mautrix.MNotFound.WithMessage("No such network is running")
 	}
 	return &csapi.LoginStep{LoginID: "L1", Step: &bridgev2.LoginStep{Type: bridgev2.LoginStepTypeUserInput, StepID: "pw",
-		UserInputParams: &bridgev2.LoginUserInputParams{Fields: []bridgev2.LoginInputDataField{{ID: "password", Name: "Password"}}}}}, nil
+		Instructions: l10n.Unlocalized("Type your password"),
+		UserInputParams: &bridgev2.LoginUserInputParams{Fields: []bridgev2.LoginInputDataField{{ID: "password", Name: l10n.Unlocalized("Password"),
+			Options: []bridgev2.LoginInputOption{{Value: "a", Label: l10n.Unlocalized("Choice A")}}}}}}}, nil
 }
 
 func (f *fakeBridges) SubmitLogin(ctx context.Context, loginID, stepID string, stepType bridgev2.LoginStepType, input map[string]string) (*csapi.LoginStep, error) {

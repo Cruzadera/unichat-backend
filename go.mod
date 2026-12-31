@@ -1,9 +1,11 @@
 module github.com/whyyor/tuimessenger
 
-go 1.26.0
+go 1.27.0
+
+toolchain go1.27.5
 
 require (
-	github.com/beeper/dummybridge v0.0.0-20260820153546-583dbf0f40c2
+	github.com/beeper/dummybridge v0.0.0-20261221160547-29b96afacf40
 	github.com/mdp/qrterminal/v3 v3.2.1
 	github.com/rs/zerolog v1.35.1
 	github.com/tidwall/gjson v1.22.2

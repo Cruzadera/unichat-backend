@@ -8,8 +8,8 @@ github.com/andreyvit/diff v0.0.0-20170406064948-c7f18ee00883 h1:bvNMNQO63//z+xNg
 github.com/andreyvit/diff v0.0.0-20170406064948-c7f18ee00883/go.mod h1:rCTlJbsFo29Kk6CurOXKm700vrz8f0KW0JNfpkRJY/8=
 github.com/beeper/argo-go v1.1.2 h1:UQI2G8F+NLfGTOmTUI0254pGKx/HUU/etbUGTJv91Fs=
 github.com/beeper/argo-go v1.1.2/go.mod h1:M+LJAnyowKVQ6Rdj6XYGEn+qcVFkb3R/MUpqkGR0hM4=
-github.com/beeper/dummybridge v0.0.0-20260820153546-583dbf0f40c2 h1:2anuE5QKiaG4buXqek70jEC/ek1QRsplleuS5ZqvzKQ=
-github.com/beeper/dummybridge v0.0.0-20260820153546-583dbf0f40c2/go.mod h1:MgBRGm0NW2y2Fz0ym+3cmjTBoPUIq9EOJ0KjASt2ELs=
+github.com/beeper/dummybridge v0.0.0-20261221160547-29b96afacf40 h1:1Jew4UwkN2McvlKFnFLwg3oXBCSKqvglvCIRt52F6jg=
+github.com/beeper/dummybridge v0.0.0-20261221160547-29b96afacf40/go.mod h1:i/lMz9V+jnJlN2mi0pPNjE2RYKSbau1f0wN99+QHZW8=
 github.com/cenkalti/backoff/v4 v4.3.0 h1:MyRJ/UdXutAwSAT+s3wNd7MfTIcy71VQueUuFK343L8=
 github.com/cenkalti/backoff/v4 v4.3.0/go.mod h1:Y3VNntkOUPxTVeUxJ/G5vcM//AlwfmyYozVcomhLiZE=
 github.com/cespare/xxhash/v2 v2.3.0 h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=
