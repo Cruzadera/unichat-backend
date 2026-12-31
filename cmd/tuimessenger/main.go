@@ -18,7 +18,6 @@ import (
 	"golang.org/x/term"
 	"maunium.net/go/mautrix/bridgev2"
 
-	"github.com/whyyor/tuimessenger/internal/app"
 	"github.com/whyyor/tuimessenger/internal/bridges"
 	"github.com/whyyor/tuimessenger/internal/login"
 	"github.com/whyyor/tuimessenger/internal/server"
@@ -96,7 +95,7 @@ func run(ctx context.Context, log zerolog.Logger, f flags) error {
 		return err
 	}
 	term := login.NewTerminal()
-	if err = ensurePassword(ctx, a.App, term, f.setPassword); err != nil {
+	if err = ensurePassword(ctx, a, term, f.setPassword); err != nil {
 		a.Close()
 		return err
 	}
@@ -118,16 +117,15 @@ func run(ctx context.Context, log zerolog.Logger, f flags) error {
 	return serve(ctx, log, a, f.listen)
 }
 
-// ensurePassword asks for the client password the first time (or when -set-password is given).
-func ensurePassword(ctx context.Context, a *app.App, term *login.Terminal, change bool) error {
-	has, err := a.API.HasPassword(ctx)
-	if err != nil || (has && !change) {
-		return err
+// ensurePassword generates the client password the first time, or asks for one when -set-password is given.
+func ensurePassword(ctx context.Context, a *server.Backend, term *login.Terminal, change bool) error {
+	if !change {
+		return a.EnsurePassword(ctx)
 	}
 	if !isTerminal() {
-		return errors.New("no client password is set yet: run tuimessenger once in a terminal to choose one")
+		return errors.New("-set-password asks for the password: run it in a terminal")
 	}
-	fmt.Println("Choose the password tuimessenger will log in with (user \"" + ownerMXID.Localpart() + "\").")
+	fmt.Println("Choose the password clients will log in with (user \"" + ownerMXID.Localpart() + "\").")
 	for {
 		first, err := term.AskSecret("Password: ")
 		if err != nil {
@@ -144,6 +142,10 @@ func ensurePassword(ctx context.Context, a *app.App, term *login.Terminal, chang
 		if err = a.API.SetPassword(ctx, first); err != nil {
 			fmt.Println(err)
 			continue
+		}
+		// The generated one no longer works.
+		if err = os.Remove(a.PasswordPath()); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
 		}
 		return nil
 	}
@@ -176,7 +178,11 @@ func serve(ctx context.Context, log zerolog.Logger, a *server.Backend, addr stri
 	if err != nil {
 		return fmt.Errorf("failed to listen on %s: %w", addr, err)
 	}
-	log.Info().Msgf("Ready. In tuimessenger, log in to http://%s as %s. Press Ctrl+C to stop.", listener.Addr(), ownerMXID.Localpart())
+	password := "your password (-set-password sets a new one)"
+	if _, err = os.Stat(a.PasswordPath()); err == nil {
+		password = "the password in " + a.PasswordPath()
+	}
+	log.Info().Msgf("Ready. In tuimessenger, log in to http://%s as %s with %s. Press Ctrl+C to stop.", listener.Addr(), ownerMXID.Localpart(), password)
 	return a.Serve(ctx, listener)
 }
 

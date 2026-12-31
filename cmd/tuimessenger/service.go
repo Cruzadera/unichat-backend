@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"flag"
 	"fmt"
 	"net/http"
@@ -11,9 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rs/zerolog"
-
-	"github.com/whyyor/tuimessenger/internal/login"
 	"github.com/whyyor/tuimessenger/internal/server"
 	"github.com/whyyor/tuimessenger/internal/service"
 	"github.com/whyyor/tuimessenger/internal/tui/lib/notification"
@@ -75,12 +71,6 @@ func installService(dataDir, logDir string) error {
 	if logDir, err = filepath.Abs(logDir); err != nil {
 		return err
 	}
-	// The service can't ask for a password, so make sure there is one. A backend that's answering already has one.
-	if !backendAnswers(context.Background()) {
-		if err = ensurePasswordOffline(dataDir); err != nil {
-			return err
-		}
-	}
 	fmt.Println("Installing the service…")
 	if err = service.Install(service.Spec{Executable: exe, DataDir: dataDir, LogDir: logDir}); err != nil {
 		return err
@@ -139,19 +129,6 @@ func brewOptPath(exe string) string {
 		return exe
 	}
 	return opt
-}
-
-// ensurePasswordOffline opens the stopped backend just long enough to check for (or ask for) the password.
-func ensurePasswordOffline(dataDir string) error {
-	ctx := context.Background()
-	a, err := server.Open(ctx, server.Options{Log: zerolog.Nop(), DataDir: dataDir})
-	if errors.Is(err, server.ErrLocked) {
-		return fmt.Errorf("%w; it may be starting up, or running inside tuimessenger tui: close that and try again", err)
-	} else if err != nil {
-		return err
-	}
-	defer a.Close()
-	return ensurePassword(ctx, a.App, login.NewTerminal(), false)
 }
 
 // backendAnswers reports whether a tuimessenger backend answers on the default address.

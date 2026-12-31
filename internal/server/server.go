@@ -94,7 +94,8 @@ type Options struct {
 // Backend is a backend that owns its data folder until Stop or Close.
 type Backend struct {
 	*app.App
-	lock *os.File
+	lock    *os.File
+	dataDir string
 }
 
 // Open locks the data folder and prepares the networks; nothing connects until Start.
@@ -131,7 +132,7 @@ func Open(ctx context.Context, opts Options) (*Backend, error) {
 		_ = lock.Close()
 		return nil, err
 	}
-	return &Backend{App: a, lock: lock}, nil
+	return &Backend{App: a, lock: lock, dataDir: opts.DataDir}, nil
 }
 
 // lockDir takes backend.lock in the data folder; the lock goes away when the file is closed or the process exits.
