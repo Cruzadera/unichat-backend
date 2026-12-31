@@ -10,7 +10,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// SetBool changes one setting in config.yaml (e.g. section "slack", key "include_channels") and keeps everything
+// SetBool changes one setting in config.yaml (a network's section and a setting's key) and keeps everything
 // else as it was, comments included. A missing file, section or key is created.
 func SetBool(path, section, key string, value bool) error {
 	return setScalar(path, section, key, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: strconv.FormatBool(value)})

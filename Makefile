@@ -1,7 +1,5 @@
-# goolm: pure-Go olm (no libolm C library); sqlite_fts5: full-text search in the client database.
-# signal: the Signal connector, which links libsignal_ffi (Signal's Rust library). Off here because it needs that
-# library; release builds (the libsignal workflow builds it) and the Nix package turn it on.
-TAGS := goolm,sqlite_fts5
+# goolm: pure-Go olm (no libolm C library).
+TAGS := goolm
 
 .PHONY: build test vet
 
@@ -9,7 +7,7 @@ TAGS := goolm,sqlite_fts5
 VERSION ?=
 
 build:
-	go build -tags $(TAGS) -ldflags "-X main.version=$(VERSION)" -o tuimessenger ./cmd/tuimessenger
+	go build -tags $(TAGS) -ldflags "-X main.version=$(VERSION)" -o unichat-backend ./cmd/unichat-backend
 
 test:
 	go test -tags $(TAGS) ./...

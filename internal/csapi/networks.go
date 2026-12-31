@@ -9,7 +9,7 @@ import (
 	"maunium.net/go/mautrix/bridgev2/networkid"
 )
 
-// Clients list the chat networks and change their on/off settings (e.g. Slack channels) here.
+// Clients list the chat networks and change their on/off settings here.
 const (
 	networksFeature = "com.tuimessenger.networks"
 	networksPath    = "/_matrix/client/unstable/com.tuimessenger/networks"

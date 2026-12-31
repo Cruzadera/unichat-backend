@@ -21,7 +21,7 @@ import (
 func TestEnableNetwork(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
-	a, err := New(ctx, Options{Log: zerolog.Nop(), Config: &config.Config{}, DataDir: dir, Networks: []string{"slack"},
+	a, err := New(ctx, Options{Log: zerolog.Nop(), Config: &config.Config{}, DataDir: dir, Networks: []string{"whatsapp"},
 		ServerName: "tuimessenger.local", Owner: id.UserID("@you:tuimessenger.local")})
 	if err != nil {
 		t.Fatal(err)
@@ -39,11 +39,19 @@ func TestEnableNetwork(t *testing.T) {
 		}
 		return false, "", false
 	}
-	if running, s, _ := setup("instagram"); running || s != csapi.SetupTurnOn {
-		t.Errorf("instagram before: running=%v setup=%q, want it offered to turn on", running, s)
+	if running, s, _ := setup("telegram"); running || s != csapi.SetupTelegramKeys {
+		t.Errorf("telegram without keys: running=%v setup=%q, want it to ask for them", running, s)
 	}
-	if running, _, _ := setup("slack"); !running {
-		t.Error("slack should be running")
+	a.opts.Config.Telegram = config.Telegram{APIID: 1, APIHash: "x"}
+	if running, s, _ := setup("telegram"); running || s != csapi.SetupTurnOn {
+		t.Errorf("telegram before: running=%v setup=%q, want it offered to turn on", running, s)
+	}
+	if running, _, _ := setup("whatsapp"); !running {
+		t.Error("whatsapp should be running")
+	}
+	// Nothing else is offered.
+	if networks := a.Networks(ctx); len(networks) != 2 {
+		t.Errorf("offered: %+v, want WhatsApp and Telegram", networks)
 	}
 
 	stop := make(chan struct{})
@@ -57,36 +65,29 @@ func TestEnableNetwork(t *testing.T) {
 				return
 			default:
 				_ = a.Networks(ctx)
-				_ = a.Bridge("slack")
+				_ = a.Bridge("whatsapp")
 				a.SetViewing(ctx, "")
 			}
 		}
 	}()
-	for _, name := range []string{"instagram", "whatsapp"} {
-		if err = a.EnableNetwork(ctx, name); err != nil {
-			break
-		}
-	}
+	err = a.EnableNetwork(ctx, "telegram")
 	close(stop)
 	readers.Wait()
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if running, s, _ := setup("instagram"); !running || s != "" {
-		t.Errorf("instagram after: running=%v setup=%q", running, s)
+	if running, s, _ := setup("telegram"); !running || s != "" {
+		t.Errorf("telegram after: running=%v setup=%q", running, s)
 	}
 	data, _ := os.ReadFile(filepath.Join(dir, "config.yaml"))
-	if !strings.Contains(string(data), "networks: [whatsapp, telegram, slack, instagram]") {
-		t.Errorf("config.yaml should list the defaults:\n%s", data)
+	if !strings.Contains(string(data), "networks: [whatsapp, telegram]") {
+		t.Errorf("config.yaml:\n%s", data)
 	}
-	if err = a.EnableNetwork(ctx, "instagram"); err != nil {
-		t.Errorf("turning on a running network should do nothing: %v", err)
+	if err = a.EnableNetwork(ctx, "telegram"); err != nil {
+		t.Errorf("turning on a running network does nothing: %v", err)
 	}
-	if err = a.EnableNetwork(ctx, "nope"); !errors.Is(err, csapi.ErrUnknownNetwork) {
+	if err = a.EnableNetwork(ctx, "slack"); !errors.Is(err, csapi.ErrUnknownNetwork) {
 		t.Errorf("unknown network: %v", err)
-	}
-	if _, s, found := setup("telegram"); !found || s != csapi.SetupTelegramKeys {
-		t.Errorf("telegram without keys should ask for them: found=%v setup=%q", found, s)
 	}
 }

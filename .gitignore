@@ -32,9 +32,9 @@ go.work.sum
 # .idea/
 # .vscode/
 
-# ---- tuimessenger ----
+# ---- unichat-backend ----
 # Build output
-/tuimessenger
+/unichat-backend
 /bin/
 /dist/
 

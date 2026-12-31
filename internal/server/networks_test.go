@@ -9,7 +9,7 @@ import (
 	"github.com/rs/zerolog"
 )
 
-// A network this build doesn't have (Signal without libsignal, or a newer one after a downgrade) is skipped with a
+// A network this build doesn't have (a removed one, or a newer one after a downgrade) is skipped with a
 // warning instead of stopping the backend.
 func TestKnownNetworks(t *testing.T) {
 	var buf bytes.Buffer

@@ -1,4 +1,4 @@
-// Package config reads tuimessenger's own settings file, config.yaml in the data folder.
+// Package config reads the backend's own settings file, config.yaml in the data folder.
 package config
 
 import (
@@ -13,10 +13,11 @@ import (
 )
 
 type Config struct {
-	// Networks to run, e.g. [whatsapp, slack]; empty means all of DefaultNetworks that can run.
+	// Networks to run, e.g. [whatsapp, telegram]; empty means all of DefaultNetworks that can run.
 	Networks []string `yaml:"networks"`
 	Telegram Telegram `yaml:"telegram"`
-	Slack    Slack    `yaml:"slack"`
+	// Slack is ignored: it keeps a config.yaml from a build with Slack loading.
+	Slack yaml.Node `yaml:"slack"`
 }
 
 type Telegram struct {
@@ -25,13 +26,8 @@ type Telegram struct {
 	APIHash string `yaml:"api_hash"`
 }
 
-type Slack struct {
-	// Channels are bridged by default; false keeps Slack to DMs and group DMs.
-	IncludeChannels bool `yaml:"include_channels"`
-}
-
 // DefaultNetworks are the networks run when config.yaml doesn't list any.
-var DefaultNetworks = []string{"whatsapp", "telegram", "slack", "instagram"}
+var DefaultNetworks = []string{"whatsapp", "telegram"}
 
 // EnabledNetworks is the networks to run: the ones listed, or the default ones; Telegram only once it has its app keys.
 func (c *Config) EnabledNetworks() []string {
@@ -78,7 +74,7 @@ func (c *Config) WantsTelegram() bool {
 
 // defaults is what a setting is when config.yaml doesn't mention it.
 func defaults() *Config {
-	return &Config{Slack: Slack{IncludeChannels: true}}
+	return &Config{}
 }
 
 // Load reads the settings file; a missing file just means "all defaults".
