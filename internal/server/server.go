@@ -90,6 +90,7 @@ type Options struct {
 	Log      zerolog.Logger
 	DataDir  string
 	Networks []string // empty: the ones in config.yaml
+	Version  string   // announced to clients
 }
 
 // Backend is a backend that owns its data folder until Stop or Close.
@@ -127,7 +128,7 @@ func Open(ctx context.Context, opts Options) (*Backend, error) {
 		return nil, errors.New("no networks can run: choose them with -network or networks: in config.yaml")
 	}
 	a, err := app.New(ctx, app.Options{
-		Log: opts.Log, Config: cfg, DataDir: opts.DataDir, Networks: networks, ServerName: ServerName, Owner: Owner,
+		Log: opts.Log, Config: cfg, DataDir: opts.DataDir, Networks: networks, ServerName: ServerName, Owner: Owner, Version: opts.Version,
 	})
 	if err != nil {
 		_ = lock.Close()

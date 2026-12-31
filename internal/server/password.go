@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -29,6 +30,17 @@ func (b *Backend) EnsurePassword(ctx context.Context) error {
 		return fmt.Errorf("failed to save the client password: %w", err)
 	}
 	return b.API.SetPassword(ctx, password)
+}
+
+// ReplacePassword sets a password the user or the client chose. The generated one stops working, so its file goes.
+func (b *Backend) ReplacePassword(ctx context.Context, password string) error {
+	if err := b.API.SetPassword(ctx, password); err != nil {
+		return err
+	}
+	if err := os.Remove(b.PasswordPath()); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
 }
 
 // PasswordPath is where the generated client password is kept.

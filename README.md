@@ -20,11 +20,18 @@ make build
 
 It needs no terminal. On the first start it makes up a password for clients and saves it in `client-password` in its
 data folder, readable only by your user. Clients log in to `http://127.0.0.1:28008` as `me` with it.
-`-set-password` (in a terminal) replaces it with one you choose, and removes the file.
+`-set-password` (in a terminal) replaces it with one you choose, and removes the file. Without a terminal,
+`-password-stdin` does the same with the first line of standard input (at least 8 characters) and exits; the backend
+must not be running:
+
+```sh
+printf '%s\n' "$PASSWORD" | ./unichat-backend -password-stdin
+```
 
 WhatsApp and Telegram accounts are connected from the client, or from a terminal with `-login whatsapp` or
-`-login telegram`. Telegram needs app keys first: create them at [my.telegram.org](https://my.telegram.org) and put them
-in `config.yaml` in the data folder (readable only by you: `chmod 600`):
+`-login telegram`. Telegram needs app keys: a build may carry them (see [Building](#building)). Otherwise, or to use
+your own, which take priority, create them at [my.telegram.org](https://my.telegram.org) and put them in `config.yaml`
+in the data folder (readable only by you: `chmod 600`):
 
 ```yaml
 telegram:
@@ -74,6 +81,16 @@ make build
 make test
 make vet
 ```
+
+To build Telegram app keys into the binary, pass them in the environment; never commit them. Anyone with the binary
+can read them out of it.
+
+```sh
+TELEGRAM_API_ID=… TELEGRAM_API_HASH=… make build
+```
+
+Telegram lists the logged-in device as "UniChat". Clients read the backend's version (`com.tuimessenger.server`) and
+features, such as pinned messages (`com.tuimessenger.pinned`), from `/_matrix/client/versions`.
 
 ## Credits and license
 

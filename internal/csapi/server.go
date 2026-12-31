@@ -60,6 +60,7 @@ type Options struct {
 	Bridges    Bridges
 	ServerName string
 	Owner      id.UserID
+	Version    string // announced in /versions
 }
 
 type Server struct {

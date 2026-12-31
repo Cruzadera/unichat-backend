@@ -16,6 +16,13 @@ import (
 
 const passwordSetting = "password_bcrypt"
 
+const (
+	// serverField names the backend and its version in /versions, which has no standard field for them.
+	serverField = "com.tuimessenger.server"
+	// pinsFeature: rooms carry the network's pinned messages (m.room.pinned_events and com.tuimessenger.pinned).
+	pinsFeature = "com.tuimessenger.pinned"
+)
+
 // SetPassword sets the password clients log in with. Only a bcrypt hash is stored.
 func (s *Server) SetPassword(ctx context.Context, password string) error {
 	if len(password) < 8 {
@@ -35,10 +42,12 @@ func (s *Server) HasPassword(ctx context.Context) (bool, error) {
 }
 
 func (s *Server) versions(r *http.Request) (any, error) {
-	return &mautrix.RespVersions{
-		Versions: []mautrix.SpecVersion{mautrix.SpecV11, mautrix.SpecV12, mautrix.SpecV13, mautrix.SpecV14,
+	return map[string]any{
+		"versions": []mautrix.SpecVersion{mautrix.SpecV11, mautrix.SpecV12, mautrix.SpecV13, mautrix.SpecV14,
 			mautrix.SpecV15, mautrix.SpecV16, mautrix.SpecV17, mautrix.SpecV18, mautrix.SpecV19, mautrix.SpecV110, mautrix.SpecV111},
-		UnstableFeatures: map[string]bool{noE2EEFeature: true, viewingFeature: true, reconnectFeature: true, networksFeature: true, loginFeature: true},
+		"unstable_features": map[string]bool{noE2EEFeature: true, viewingFeature: true, reconnectFeature: true,
+			networksFeature: true, loginFeature: true, pinsFeature: true},
+		serverField: map[string]string{"name": "unichat-backend", "version": s.Version},
 	}, nil
 }
 

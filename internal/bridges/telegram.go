@@ -19,9 +19,9 @@ func newTelegram(cfg *config.Config) (*Network, error) {
 		return nil, err
 	}
 
-	// Your own app keys; the bridge refuses its placeholder ones.
-	tg.APIID, tg.APIHash = cfg.Telegram.APIID, cfg.Telegram.APIHash
-	tg.DeviceInfo.DeviceModel = "tuimessenger" // name shown in Telegram > Settings > Devices
+	// Your own app keys or the build's; the bridge refuses its placeholder ones.
+	tg.APIID, tg.APIHash = cfg.TelegramKeys()
+	tg.DeviceInfo.DeviceModel = "UniChat" // name shown in Telegram > Settings > Devices
 
 	tg.Sync.UpdateLimit, tg.Sync.CreateLimit = -1, -1 // all your chats, like Beeper
 	tg.Sync.DirectChats = true
