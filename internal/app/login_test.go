@@ -150,23 +150,12 @@ func TestLoginWaitAndErrors(t *testing.T) {
 }
 
 func TestOfferedFlows(t *testing.T) {
-	ig := []bridgev2.LoginFlow{{ID: "android"}, {ID: "instagram-password"}, {ID: "instagram"}}
-	got := offeredFlows("instagram", ig)
-	if len(got) != 2 || got[0].ID != "instagram-password" || got[1].ID != "instagram" || len(ig) != 3 {
-		t.Errorf("Instagram: %v (the bridge's own list must stay as it was: %d)", got, len(ig))
+	flows := []bridgev2.LoginFlow{{ID: "phone"}, {ID: "qr"}, {ID: "bot"}, {ID: "manual"}}
+	tg := offeredFlows("telegram", flows)
+	if len(tg) != 3 || tg[2].ID != "manual" || len(flows) != 4 {
+		t.Errorf("Telegram keeps manual, drops bot: %v (the bridge's own list must stay as it was: %d)", tg, len(flows))
 	}
-	tg := offeredFlows("telegram", []bridgev2.LoginFlow{{ID: "phone"}, {ID: "qr"}, {ID: "bot"}, {ID: "manual"}})
-	if len(tg) != 3 || tg[2].ID != "manual" {
-		t.Errorf("Telegram keeps manual, drops bot: %v", tg)
-	}
-	fb := offeredFlows("facebook", []bridgev2.LoginFlow{{ID: "facebook"}, {ID: "messenger"}, {ID: "messenger-lite"}, {ID: "messenger-lite-android"}})
-	if len(fb) != 2 || fb[0].ID != "facebook" || fb[1].ID != "messenger-lite-android" {
-		t.Errorf("Messenger keeps facebook.com and Android: %v", fb)
-	}
-	if _, err := (&App{}).StartLogin(context.Background(), "facebook", "messenger"); !errors.Is(err, mautrix.MForbidden) {
-		t.Errorf("messenger.com can't be started: %v", err)
-	}
-	if _, err := (&App{}).StartLogin(context.Background(), "instagram", "android"); !errors.Is(err, mautrix.MForbidden) {
+	if _, err := (&App{}).StartLogin(context.Background(), "telegram", "bot"); !errors.Is(err, mautrix.MForbidden) {
 		t.Errorf("a hidden flow can't be started: %v", err)
 	}
 }

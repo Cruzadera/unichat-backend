@@ -1,5 +1,4 @@
-// Package server runs the backend (the networks' bridges and the client API), for `tuimessenger` on its own and
-// inside `tuimessenger tui` for Complete setup.
+// Package server runs the backend: the networks' bridges and the client API.
 package server
 
 import (
@@ -30,8 +29,8 @@ const (
 	Owner      = id.UserID("@me:" + ServerName)
 )
 
-// knownNetworks leaves out config.yaml's networks this build doesn't have (Signal needs a build with libsignal; an
-// older version doesn't know newer networks), so they don't stop the whole backend. They stay in config.yaml, for a
+// knownNetworks leaves out config.yaml's networks this build doesn't have (a removed one like Signal, or a newer one
+// than this version knows), so they don't stop the whole backend. They stay in config.yaml, for a
 // build that has them. A name given with -network isn't filtered: there an unknown one is more likely a typo.
 func knownNetworks(networks, available []string, log zerolog.Logger) []string {
 	var known []string
@@ -66,24 +65,26 @@ func CheckListen(addr string, allowRemote bool) error {
 }
 
 // DefaultListen is where the client API listens unless told otherwise.
-const DefaultListen = "127.0.0.1:8008"
+// The port isn't 8008, so it runs next to TuiMessenger.
+const DefaultListen = "127.0.0.1:28008"
 
-// DefaultDataDir is ~/Library/Application Support/tuimessenger on macOS and ~/.local/share/tuimessenger elsewhere.
+// DefaultDataDir is ~/Library/Application Support/unichat-backend on macOS and ~/.local/share/unichat-backend elsewhere.
+// It isn't TuiMessenger's folder: two backends must never use the same sessions.
 func DefaultDataDir() string {
 	if runtime.GOOS == "darwin" {
 		if dir, err := os.UserConfigDir(); err == nil {
-			return filepath.Join(dir, "tuimessenger")
+			return filepath.Join(dir, "unichat-backend")
 		}
 	}
 	if dir := os.Getenv("XDG_DATA_HOME"); dir != "" {
-		return filepath.Join(dir, "tuimessenger")
+		return filepath.Join(dir, "unichat-backend")
 	}
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".local", "share", "tuimessenger")
+	return filepath.Join(home, ".local", "share", "unichat-backend")
 }
 
 // ErrLocked means another backend is already using the data folder.
-var ErrLocked = errors.New("another tuimessenger backend is already running with this data folder")
+var ErrLocked = errors.New("another unichat-backend is already running with this data folder")
 
 type Options struct {
 	Log      zerolog.Logger
@@ -120,7 +121,7 @@ func Open(ctx context.Context, opts Options) (*Backend, error) {
 		networks = knownNetworks(networks, bridges.Available(), opts.Log)
 	}
 	if wantsTelegram && !cfg.HasTelegramKeys() {
-		opts.Log.Warn().Msg("Telegram needs its app keys (my.telegram.org); add them in the TUI's Networks panel or config.yaml")
+		opts.Log.Warn().Msg("Telegram needs its app keys (my.telegram.org); add them from the client or in config.yaml")
 	}
 	if len(networks) == 0 {
 		return nil, errors.New("no networks can run: choose them with -network or networks: in config.yaml")

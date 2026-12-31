@@ -13,14 +13,14 @@ import (
 )
 
 // Label names the service; on macOS it's also the plist's name.
-const Label = "com.whyyor.tuimessenger"
+const Label = "com.cruzadera.unichat-backend"
 
 // unitName is the systemd user unit.
-const unitName = "tuimessenger.service"
+const unitName = "unichat-backend.service"
 
 // Spec is what the service runs.
 type Spec struct {
-	Executable string // absolute path of the tuimessenger binary
+	Executable string // absolute path of the unichat-backend binary
 	DataDir    string
 	LogDir     string // macOS only; systemd keeps logs in the journal
 }
@@ -45,7 +45,7 @@ func xmlEscape(s string) string {
 
 // launchdPlist is the launchd agent: run at login, restart after a crash (not after a clean stop), 10 s apart.
 func launchdPlist(spec Spec) string {
-	logFile := xmlEscape(filepath.Join(spec.LogDir, "tuimessenger.log"))
+	logFile := xmlEscape(filepath.Join(spec.LogDir, "unichat-backend.log"))
 	return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -86,7 +86,7 @@ func systemdQuote(s string) string {
 // systemdUnit is the user unit: start with the user's session, restart after a crash, 10 s apart.
 func systemdUnit(spec Spec) string {
 	return `[Unit]
-Description=tuimessenger backend (chat bridges)
+Description=UniChat backend (WhatsApp and Telegram)
 After=network-online.target
 Wants=network-online.target
 
@@ -110,27 +110,6 @@ func writeFile(path, content string) error {
 		return err
 	}
 	return os.Rename(tmp, path)
-}
-
-// InstalledFor reports whether a service is installed for this data folder (one without -data uses defaultDataDir).
-func InstalledFor(dataDir, defaultDataDir string) bool {
-	path, err := filePath()
-	if err != nil {
-		return false
-	}
-	content, err := os.ReadFile(path)
-	if err != nil {
-		return false
-	}
-	return runsDataDir(string(content), dataDir, defaultDataDir)
-}
-
-func runsDataDir(content, dataDir, defaultDataDir string) bool {
-	dataDir, defaultDataDir = filepath.Clean(dataDir), filepath.Clean(defaultDataDir)
-	if !strings.Contains(content, "-data") {
-		return dataDir == defaultDataDir
-	}
-	return strings.Contains(content, xmlEscape(dataDir)+"<") || strings.Contains(content, systemdQuote(dataDir))
 }
 
 // Installed reports whether the service file exists.

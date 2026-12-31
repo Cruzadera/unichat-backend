@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -66,8 +65,6 @@ func (t *Terminal) Run(ctx context.Context, proc bridgev2.LoginProcess) (*bridge
 			step, err = t.displayAndWait(ctx, proc, step.DisplayAndWaitParams)
 		case bridgev2.LoginStepTypeUserInput:
 			step, err = t.userInput(ctx, proc, step.UserInputParams)
-		case bridgev2.LoginStepTypeCookies:
-			step, err = t.cookies(ctx, proc, step.CookiesParams)
 		default:
 			err = fmt.Errorf("login step type %q is not supported in the terminal", step.Type)
 		}
@@ -134,45 +131,6 @@ func (t *Terminal) askField(field bridgev2.LoginInputDataField) (string, error) 
 			fmt.Fprintf(t.out, "Invalid: %v\n", err)
 		}
 	}
-}
-
-func (t *Terminal) cookies(ctx context.Context, proc bridgev2.LoginProcess, params *bridgev2.LoginCookiesParams) (*bridgev2.LoginStep, error) {
-	submitter, ok := proc.(bridgev2.LoginProcessCookies)
-	if !ok {
-		return nil, errors.New("login process cannot accept cookies")
-	}
-	if browser := FindBrowser(); browser != "" && params.URL != "" {
-		answer, err := t.ask(fmt.Sprintf("Log in with a browser window (%s)? [Y/n]: ", filepath.Base(browser)), false)
-		if err != nil {
-			return nil, err
-		}
-		if answer == "" || strings.EqualFold(answer, "y") || strings.EqualFold(answer, "yes") {
-			values, err := CollectCookies(ctx, browser, params, t.out)
-			if err == nil {
-				return submitter.SubmitCookies(ctx, values)
-			}
-			fmt.Fprintf(t.out, "Browser login didn't work: %v\nYou can paste the values instead.\n", err)
-		}
-	}
-	fmt.Fprintf(t.out, "Log in at %s in your browser, then paste these values from the developer tools.\n", params.URL)
-	values := make(map[string]string, len(params.Fields))
-	for _, field := range params.Fields {
-		label := field.ID
-		if !field.Required {
-			label += " (optional, Enter to skip)"
-		}
-		value, err := t.ask(label+": ", true)
-		if err != nil {
-			return nil, err
-		}
-		if value == "" && field.Required {
-			return nil, fmt.Errorf("%s is required", field.ID)
-		}
-		if value != "" {
-			values[field.ID] = value
-		}
-	}
-	return submitter.SubmitCookies(ctx, values)
 }
 
 // AskSecret asks for something like a password without showing what's typed.
